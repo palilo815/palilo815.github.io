@@ -8,7 +8,6 @@ import {
   Position,
   MarkerType,
   Panel,
-  addEdge,
   useReactFlow,
   useViewport,
   type NodeProps,
@@ -35,7 +34,7 @@ import {
   CircleHelp,
 } from "lucide-react";
 import {
-  examples,
+  prune,
   kinds,
   readCharts,
   storageKey,
@@ -45,6 +44,7 @@ import {
 } from "./data";
 import "@xyflow/react/dist/style.css";
 import "./style.css";
+import { course } from "./course";
 
 function Card({ data }: NodeProps<Technique>) {
   return (
@@ -73,7 +73,8 @@ const edgeStyle = {
 };
 type Editor =
   | { type: "chart" | "newChart" | "help" }
-  | { type: "node"; node: Technique; parent?: string };
+  | { type: "branch"; parent: Technique }
+  | { type: "node"; node: Technique };
 
 const fitOptions = {
   padding: { x: "24px", y: "90px" },
@@ -107,9 +108,9 @@ function load() {
     const raw = localStorage.getItem(storageKey);
     if (raw) return readCharts(raw);
   } catch {
-    alert("저장한 차트를 읽을 수 없습니다. 예시 차트를 엽니다.");
+    alert("저장한 차트를 읽을 수 없습니다. 강의 차트를 엽니다.");
   }
-  return examples();
+  return course();
 }
 
 function App() {
@@ -122,11 +123,20 @@ function App() {
   const [status, setStatus] = useState("브라우저 자동 저장");
   const dialog = useRef<HTMLDialogElement>(null);
   const file = useRef<HTMLInputElement>(null);
-  const canvas = useRef<HTMLDivElement>(null);
+  const [legacy] = useState(() => {
+    try {
+      return localStorage.getItem("matflow.v1");
+    } catch {
+      return null;
+    }
+  });
   const flow = useReactFlow<Technique>();
   const chart = charts[index];
   const node = editor?.type === "node" ? editor.node : undefined;
-  const existing = chart.nodes.some(n => n.id === node?.id);
+  const root = chart.nodes[0];
+  const isRoot = node?.id === root.id;
+  const internal = chart.edges.some(e => e.source === node?.id);
+  const allowedKinds = isRoot ? [0] : internal ? [1, 3] : [0, 2];
 
   useEffect(() => {
     if (editor) dialog.current?.showModal();
@@ -152,36 +162,56 @@ function App() {
     setQuery("");
     if (innerWidth <= 760) setOpen(false);
   }
-  function create(parent?: Technique) {
-    const rect = canvas.current!.getBoundingClientRect();
-    const center = flow.screenToFlowPosition({
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    });
-    const x = parent ? parent.position.x + 294 : center.x - 99;
-    let y = parent ? parent.position.y : center.y - 45;
+  function addBranch(parent: Technique, form: FormData) {
+    const nodes = [...chart.nodes];
+    const edges = [...chart.edges];
+    const reaction = String(form.get("reaction")).trim();
+    const steps: [string, number][] = [];
+    if (reaction) steps.push([reaction, 1]);
+    steps.push(
+      [String(form.get("action")).trim(), 3],
+      [String(form.get("result")).trim(), Number(form.get("end"))]
+    );
+    const x = parent.position.x + 270;
+    let y = parent.position.y;
     while (
-      chart.nodes.some(
+      nodes.some(
         n =>
-          Math.abs(n.position.x - x) < 210 && Math.abs(n.position.y - y) < 108
+          n.position.x > x - 215 &&
+          n.position.x < x + steps.length * 270 &&
+          Math.abs(n.position.y - y) < 164
       )
     )
-      y += 146;
-    setEditor({
-      type: "node",
-      node: technique("", 0, x, y),
-      parent: parent?.id,
+      y += 168;
+    let source = parent.id;
+    steps.forEach(([title, kind], i) => {
+      const next = technique(title, kind, x + i * 270, y);
+      nodes.push(next);
+      edges.push({ id: crypto.randomUUID(), source, target: next.id });
+      source = next.id;
     });
+    update({ nodes, edges });
+    flow.setCenter(x + 100, y + 55, { zoom: flow.getZoom(), duration: 250 });
   }
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (editor?.type === "branch") {
+      addBranch(editor.parent, form);
+      setEditor(undefined);
+      return;
+    }
     const title = String(form.get("title")).trim();
     if (!title) return;
     if (editor?.type === "newChart") {
       save([
         ...charts,
-        { title, id: crypto.randomUUID(), nodes: [], edges: [] },
+        {
+          title,
+          id: crypto.randomUUID(),
+          nodes: [technique(String(form.get("start")).trim(), 0, 0, 0)],
+          edges: [],
+        },
       ]);
       select(charts.length);
     } else if (editor?.type === "chart") update({ title });
@@ -194,58 +224,42 @@ function App() {
           note: String(form.get("note")),
         },
       };
-      const nodes = existing
-        ? chart.nodes.map(n => (n.id === entry.id ? entry : n))
-        : [...chart.nodes, entry];
-      const edges = editor.parent
-        ? [
-            ...chart.edges,
-            {
-              id: crypto.randomUUID(),
-              source: editor.parent,
-              target: entry.id,
-            },
-          ]
-        : chart.edges;
-      update({ nodes, edges });
+      update({ nodes: chart.nodes.map(n => (n.id === entry.id ? entry : n)) });
       if (event.nativeEvent.submitter?.getAttribute("name") === "next") {
-        create(entry);
+        setEditor({ type: "branch", parent: entry });
         return;
       }
-      if (!existing)
-        flow.setCenter(entry.position.x + 99, entry.position.y + 45, {
-          zoom: flow.getZoom(),
-          duration: 250,
-        });
     }
     setEditor(undefined);
   }
   function remove() {
-    if (
-      !confirm(
-        node ? "이 기술과 연결을 삭제할까요?" : "차트 전체를 삭제할까요?"
+    if (node) {
+      const next = prune(chart, node.id);
+      if (
+        !confirm(
+          "선택한 가지와 결과가 없어진 상위 단계를 포함해 카드 " +
+            (chart.nodes.length - next.nodes.length) +
+            "개를 삭제할까요?"
+        )
       )
-    )
-      return;
-    if (node)
-      update({
-        nodes: chart.nodes.filter(n => n.id !== node.id),
-        edges: chart.edges.filter(
-          e => e.source !== node.id && e.target !== node.id
-        ),
-      });
-    else {
+        return;
+      update(next);
+    } else {
+      if (!confirm("차트 전체를 삭제할까요?")) return;
       save(charts.filter(c => c !== chart));
       select(0);
     }
     setEditor(undefined);
   }
-  function download() {
+  function download(
+    raw = JSON.stringify(charts, null, 2),
+    filename = "matflow.json"
+  ) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(charts, null, 2)], { type: "application/json" })
+      new Blob([raw], { type: "application/json" })
     );
-    link.download = "matflow.json";
+    link.download = filename;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
@@ -260,7 +274,9 @@ function App() {
         select(0);
       }
     } catch {
-      alert("MatFlow에서 내보낸 JSON 파일을 선택하세요.");
+      alert(
+        "상태에서 시작해 상태 또는 서브미션으로 끝나는 트리 차트 JSON을 선택하세요."
+      );
     }
   }
   const matches = (title: string) =>
@@ -319,7 +335,13 @@ function App() {
               )}
             </nav>
             <footer>
-              <button onClick={download}>
+              {legacy && (
+                <button onClick={() => download(legacy, "matflow-v1.json")}>
+                  <Download />
+                  이전 버전 기록 백업
+                </button>
+              )}
+              <button onClick={() => download()}>
                 <Download />
                 전체 내보내기
               </button>
@@ -364,12 +386,15 @@ function App() {
             {!status.includes("실패") && <Check />}
             {status}
           </small>
-          <button className="primary" onClick={() => create()}>
+          <button
+            className="primary"
+            onClick={() => setEditor({ type: "branch", parent: root })}
+          >
             <Plus />
-            기술 추가
+            분기 추가
           </button>
         </header>
-        <div ref={canvas} className="canvas">
+        <div className="canvas">
           <ReactFlow
             key={chart.id}
             nodes={chart.nodes}
@@ -380,7 +405,7 @@ function App() {
             fitViewOptions={fitOptions}
             minZoom={0.15}
             nodesDraggable={!hand}
-            nodesConnectable={!hand}
+            nodesConnectable={false}
             elementsSelectable={!hand}
             deleteKeyCode={null}
             onNodesChange={changes =>
@@ -394,18 +419,6 @@ function App() {
             onEdgesChange={changes =>
               update({ edges: changes.applyTo(chart.edges) }, false)
             }
-            onConnect={connection =>
-              update({
-                edges: addEdge(
-                  { ...connection, id: crypto.randomUUID() },
-                  chart.edges
-                ),
-              })
-            }
-            onEdgeClick={(_, edge) => {
-              if (!hand && confirm("연결을 삭제할까요?"))
-                update({ edges: chart.edges.filter(e => e.id !== edge.id) });
-            }}
             onNodeClick={(_, node) => {
               if (!hand) setEditor({ type: "node", node });
             }}
@@ -435,11 +448,6 @@ function App() {
                 </small>
               ))}
             </Panel>
-            {!chart.nodes.length && (
-              <button className="empty" onClick={() => create()}>
-                <Plus />첫 기술 추가
-              </button>
-            )}
             <Zoom />
             <Panel position="bottom-right" className="tools">
               <button
@@ -459,13 +467,13 @@ function App() {
               <NotebookPen />
               {editor.type === "help"
                 ? "사용법"
-                : node
-                  ? existing
-                    ? "기술 편집"
-                    : "기술 추가"
-                  : editor.type === "chart"
-                    ? "차트 편집"
-                    : "새 차트"}
+                : editor.type === "branch"
+                  ? "분기 추가"
+                  : node
+                    ? "카드 편집"
+                    : editor.type === "chart"
+                      ? "차트 편집"
+                      : "새 차트"}
               <button
                 type="button"
                 title="닫기"
@@ -477,12 +485,13 @@ function App() {
             {editor.type === "help" ? (
               <>
                 <p>
-                  카드를 눌러 메모를 작성하거나 다음 기술을 추가하세요. 카드를
-                  끌어 위치를 바꿀 수 있습니다.
+                  새 차트는 시작 상태로 만듭니다. 상단의 분기 추가는 시작
+                  상태에서, 카드의 분기 추가는 해당 단계에서 갈라집니다.
                 </p>
                 <p>
-                  오른쪽 점을 다른 카드의 왼쪽 점까지 끌면 연결됩니다. 연결선을
-                  누르면 삭제할 수 있습니다.
+                  상대의 대응은 생략할 수 있습니다. 나의 대처와 결과를 함께
+                  저장하세요. 끝 카드는 상태 또는 서브미션입니다. 카드 위치는
+                  끌어서 바꿀 수 있습니다.
                 </p>
                 <p>
                   빈 공간을 끌어 이동하고 두 손가락이나 마우스 휠로 확대하세요.
@@ -490,10 +499,55 @@ function App() {
                   불러오세요.
                 </p>
               </>
+            ) : editor.type === "branch" ? (
+              <>
+                <p>출발 · {editor.parent.data.title}</p>
+                <label>
+                  상대의 대응 (선택)
+                  <input name="reaction" maxLength={50} />
+                </label>
+                <label>
+                  나의 대처
+                  <input
+                    name="action"
+                    required
+                    pattern=".*\S.*"
+                    maxLength={50}
+                  />
+                </label>
+                <label>
+                  결과 유형
+                  <select name="end">
+                    <option value="0">상태</option>
+                    <option value="2">서브미션</option>
+                  </select>
+                </label>
+                <label>
+                  결과 이름
+                  <input
+                    name="result"
+                    required
+                    pattern=".*\S.*"
+                    maxLength={50}
+                  />
+                </label>
+                <button className="primary">저장</button>
+              </>
             ) : (
               <>
+                {editor.type === "newChart" && (
+                  <label>
+                    시작 상태
+                    <input
+                      name="start"
+                      required
+                      pattern=".*\S.*"
+                      maxLength={50}
+                    />
+                  </label>
+                )}
                 <label>
-                  이름
+                  {node ? "이름" : "차트 이름"}
                   <input
                     autoFocus
                     required
@@ -511,11 +565,14 @@ function App() {
                     <label>
                       유형
                       <select name="kind" defaultValue={node.data.kind}>
-                        {kinds.map((k, i) => (
-                          <option key={k} value={i}>
-                            {k}
-                          </option>
-                        ))}
+                        {kinds.map(
+                          (k, i) =>
+                            allowedKinds.includes(i) && (
+                              <option key={k} value={i}>
+                                {k}
+                              </option>
+                            )
+                        )}
                       </select>
                     </label>
                     <label>
@@ -529,16 +586,16 @@ function App() {
                   </>
                 )}
                 <div className="actions">
-                  {(existing ||
+                  {((node && !isRoot) ||
                     (editor.type === "chart" && charts.length > 1)) && (
                     <button type="button" title="삭제" onClick={remove}>
                       <Trash2 />
                     </button>
                   )}
-                  {existing && (
+                  {(isRoot || internal) && (
                     <button name="next" type="submit">
                       <Plus />
-                      다음 기술
+                      분기 추가
                     </button>
                   )}
                   <button className="primary">저장</button>
