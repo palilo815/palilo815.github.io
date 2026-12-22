@@ -64,7 +64,7 @@ h2 svg {
 }
 aside {
   background: white;
-  width: 252px;
+  width: 298px;
   flex: none;
   border-right: 1px solid var(--line);
   display: flex;
@@ -296,6 +296,7 @@ i {
   height: 6px;
 }
 .card strong {
+  word-break: keep-all;
   display: block;
   font-size: 17px;
   letter-spacing: -0.45px;
