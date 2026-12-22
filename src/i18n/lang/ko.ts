@@ -1,0 +1,67 @@
+import type { UIStrings } from "../types";
+
+export default {
+  nav: {
+    home: "홈",
+    posts: "글",
+    tags: "태그",
+    archives: "보관함",
+    search: "검색",
+  },
+  post: {
+    publishedAt: "작성일",
+    updatedAt: "수정일",
+    sharePostIntro: "글 공유",
+    sharePostOn: "{{platform}}에 공유",
+    sharePostViaEmail: "이메일로 공유",
+    tagLabel: "태그",
+    backToTop: "맨 위로",
+    tableOfContents: "목차",
+    goBack: "뒤로",
+    editPage: "편집",
+    previousPost: "이전 글",
+    nextPost: "다음 글",
+  },
+  pagination: {
+    prev: "이전",
+    next: "다음",
+    page: "페이지",
+  },
+  home: {
+    featured: "추천 글",
+    recentPosts: "최근 글",
+  },
+  footer: {
+    copyright: "저작권",
+    allRightsReserved: "모든 권리 보유",
+  },
+  pages: {
+    tagTitle: "태그",
+    tagDesc: "해당 태그의 글",
+    tagsTitle: "태그",
+    tagsDesc: "글에 사용된 태그",
+    postsTitle: "글",
+    postsDesc: "블로그에 올린 글",
+    emptyPosts: "아직 게시된 글이 없습니다.",
+    archivesTitle: "보관함",
+    archivesDesc: "작성 날짜별로 모아본 글",
+    searchTitle: "검색",
+    searchDesc: "블로그 글을 검색하세요.",
+  },
+  a11y: {
+    skipToContent: "본문으로 건너뛰기",
+    skipTableOfContents: "목차 건너뛰기",
+    openMenu: "메뉴 열기",
+    closeMenu: "메뉴 닫기",
+    toggleTheme: "라이트 모드와 다크 모드 전환",
+    searchPlaceholder: "글 검색",
+    noResults: "검색 결과가 없습니다.",
+    goToPreviousPage: "이전 페이지로",
+    goToNextPage: "다음 페이지로",
+  },
+  notFound: {
+    title: "404 페이지를 찾을 수 없습니다",
+    message: "페이지를 찾을 수 없습니다.",
+    goHome: "홈으로 돌아가기",
+  },
+} satisfies UIStrings;
