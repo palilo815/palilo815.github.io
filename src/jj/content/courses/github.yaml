@@ -1,0 +1,100 @@
+topic: git
+title: GitHub
+color: gray
+image: ./images/github.svg
+summary: PR이 머지되지 않을 때 막는 이유를 찾아 하나씩 풀기
+order: 3
+
+nodes:
+  start: { type: state, label: 머지 버튼이 막혀 있다 }
+
+  status:
+    label: 막는 이유 확인
+    commands:
+      - gh pr view --json isDraft,mergeable,mergeStateStatus,reviewDecision
+      - gh pr checks
+    points:
+      - PR 화면 아래쪽의 머지 상자에도 같은 내용이 나온다
+
+  review:
+    label: 리뷰 요청
+    commands:
+      - gh pr edit --add-reviewer 아이디
+
+  changes:
+    label: 의견 반영하고 다시 요청
+    commands:
+      - git add 고친파일
+      - git commit
+      - git push
+    points:
+      - 리뷰어 이름 옆의 새로고침 아이콘으로 다시 리뷰를 요청
+
+  conflict:
+    label: 대상 브랜치 합치기
+    commands:
+      - git fetch origin
+      - git merge origin/main
+    points:
+      - Fork에서 작업했다면 origin 대신 upstream
+
+  behind:
+    label: 브랜치 최신으로 만들기
+    desc: 최신 main을 반영해야 머지할 수 있게 설정된 저장소다.
+    commands:
+      - gh pr update-branch
+
+  draft:
+    label: Draft 풀기
+    commands:
+      - gh pr ready
+
+  merge:
+    label: 머지하기
+    commands:
+      - gh pr merge --squash --delete-branch
+    points:
+      - --squash는 커밋을 하나로 합치고, --merge는 그대로 남기고, --rebase는 main 위로 옮겨 붙인다
+      - 저장소에서 허용한 방식만 쓸 수 있다
+
+  checks:
+    label: 실패한 검사 로그 보기
+    desc: 실패한 단계의 로그만 뽑아서 맨 처음 나온 오류부터 읽는다.
+    commands:
+      - gh pr checks
+      - gh run list --limit 5
+      - gh run view 실행번호 --log-failed
+    points:
+      - 코드 문제가 아니라 일시적인 오류라면 gh run rerun 실행번호 --failed
+
+  done: { type: state, label: 머지 완료 }
+
+  to_conflict: { type: link, label: 충돌 해결하기, to: git/conflict }
+  to_git: { type: link, label: push가 거부된 이유 찾기, to: git }
+  to_format: { type: link, label: 저장할 때 자동 포맷, to: editor/format }
+  to_setup: { type: link, label: 개발 도구 설치하기, to: setup }
+  to_logs: { type: link, label: 컨테이너 로그 읽기, to: docker/logs }
+  to_docker: { type: link, label: 컨테이너 띄우기, to: docker }
+  to_trouble: { type: link, label: 접속이 막힌 곳 찾기, to: trouble }
+
+# [출발, 도착] 또는 [출발, 도착, 조건]
+flow:
+  - [start, status]
+  - [status, review, REVIEW_REQUIRED]
+  - [status, changes, CHANGES_REQUESTED]
+  - [status, behind, BEHIND]
+  - [status, draft, isDraft]
+  - [status, conflict, CONFLICTING]
+  - [status, checks, 검사 실패]
+  - [conflict, to_conflict]
+  - [review, merge]
+  - [changes, merge]
+  - [behind, merge]
+  - [draft, merge]
+  - [merge, done]
+  - [changes, to_git, push가 거부되면]
+  - [checks, to_format, 포맷 오류라면]
+  - [checks, to_setup, 내 PC에서 재현하려면]
+  - [checks, to_logs, 컨테이너가 꺼졌다면]
+  - [done, to_docker, 합친 코드를 띄우려면]
+  - [done, to_trouble, 배포 뒤 접속이 안 되면]

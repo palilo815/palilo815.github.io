@@ -1,0 +1,164 @@
+topic: dev
+title: 개발 환경
+color: blue
+image: ./images/setup.svg
+summary: 새 컴퓨터에 패키지 매니저를 깔고, Git과 SSH 키까지 준비하기
+order: 1
+
+# type: state → 상황/상태 (흰 상자). 생략하면 step → 할 일 (클릭하면 상세 패널)
+
+nodes:
+  fresh: { type: state, label: 새 컴퓨터 }
+
+  brew:
+    label: Homebrew 설치
+    desc: macOS용 패키지 매니저. 이후 거의 모든 도구를 brew로 설치한다. Xcode Command Line Tools도 함께 설치된다.
+    commands:
+      - /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+      - |-
+        echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+        eval "$(/opt/homebrew/bin/brew shellenv)"
+      - brew install git
+    points:
+      - 설치가 끝나면 터미널에 나오는 "Next steps" 안내를 그대로 실행
+      - brew doctor 결과에 경고가 없는지 확인
+    warnings:
+      - Apple Silicon은 /opt/homebrew, Intel Mac은 /usr/local 경로를 쓴다
+    links:
+      - { label: Homebrew 공식 사이트, url: "https://brew.sh" }
+
+  wsl:
+    label: WSL2 설치
+    desc: Windows 안에서 진짜 Linux 커널을 돌린다. 개발은 WSL 안에서 하는 것을 기본으로 한다.
+    commands:
+      - wsl --install
+      - wsl -l -v
+    points:
+      - PowerShell을 관리자 권한으로 열고 실행
+      - 설치 후 재부팅하면 Ubuntu가 기본으로 깔린다
+      - wsl -l -v 에서 VERSION이 2인지 확인
+    warnings:
+      - 프로젝트는 /mnt/c 가 아니라 WSL 홈(~/) 아래에 둔다. Windows 디스크를 거치면 매우 느리다
+    links:
+      - {
+          label: WSL 설치 문서,
+          url: "https://learn.microsoft.com/windows/wsl/install",
+        }
+
+  ubuntu: { type: state, label: WSL Ubuntu 터미널 }
+
+  # 여러 갈래가 같은 것을 확인한다면, 확인하는 내용은 노드에 한 번만 적고
+  # 화살표(조건)에는 달라지는 값만 적는다 → 아래 flow의 "ID=…" 조건들
+  distro:
+    label: 배포판 확인
+    desc: /etc/os-release 파일의 ID 값을 보고 어떤 패키지 매니저를 쓸지 정한다.
+    commands:
+      - grep '^ID=' /etc/os-release
+    points:
+      - Ubuntu 기반 배포판(Pop!_OS, Mint 등)은 ID_LIKE에 ubuntu가 들어 있다
+
+  apt:
+    label: apt로 패키지 업데이트
+    desc: 기본 빌드 도구와 git, curl을 깐다. Ubuntu/Debian 계열.
+    commands:
+      - sudo apt update && sudo apt upgrade -y
+      - sudo apt install -y build-essential curl git
+    points:
+      - 처음 만든 사용자 비밀번호로 sudo가 되는지 확인
+
+  dnf:
+    label: dnf로 패키지 업데이트
+    desc: Fedora 계열. 빌드 도구는 development-tools 그룹으로 한 번에 깐다.
+    commands:
+      - sudo dnf upgrade -y
+      - sudo dnf group install -y development-tools
+      - sudo dnf install -y curl git
+
+  pacman:
+    label: pacman으로 패키지 업데이트
+    desc: Arch 계열. 부분 업그레이드 없이 항상 전체를 올린다.
+    commands:
+      - sudo pacman -Syu
+      - sudo pacman -S --needed base-devel curl git
+    warnings:
+      - pacman -Sy 로 목록만 받고 패키지 하나만 설치하면(부분 업그레이드) 시스템이 깨질 수 있다
+
+  git:
+    label: Git 사용자 설정
+    desc: 커밋에 남을 이름과 이메일, 기본 브랜치 이름을 정한다.
+    commands:
+      - git config --global user.name "내 이름"
+      - git config --global user.email "me@example.com"
+      - git config --global init.defaultBranch main
+      - git config --global --list
+    points:
+      - 이메일은 GitHub 계정에 등록된 주소(또는 noreply 주소)로
+    warnings:
+      - 회사 저장소는 저장소별로 git config user.email 을 따로 지정하는 편이 안전
+
+  sshkey:
+    label: SSH 키 만들고 GitHub에 등록
+    desc: 비밀번호 없이 push/pull 하기 위한 키. 공개키(.pub)만 GitHub에 올린다.
+    commands:
+      - ssh-keygen -t ed25519 -C "me@example.com"
+      - cat ~/.ssh/id_ed25519.pub
+      - ssh -T git@github.com
+    points:
+      - 출력된 공개키를 GitHub → Settings → SSH and GPG keys 에 붙여넣기
+      - ssh -T 결과에 "Hi <아이디>!" 가 나오면 성공
+    warnings:
+      - id_ed25519 (확장자 없는 쪽)는 개인키 — 절대 복사해서 올리지 않는다
+    links:
+      - {
+          label: GitHub SSH 연결 문서,
+          url: "https://docs.github.com/authentication/connecting-to-github-with-ssh",
+        }
+
+  agent:
+    label: ssh-agent에 키 등록
+    desc: 키에 암호를 걸었거나 키 파일 이름이 기본값이 아니면 agent에 직접 등록해야 한다.
+    commands:
+      - eval "$(ssh-agent -s)"
+      - ssh-add ~/.ssh/id_ed25519
+    points:
+      - macOS는 ssh-add --apple-use-keychain 으로 키체인에 저장 가능
+    warnings:
+      - 공개키를 다른 GitHub 계정에 올려 두지 않았는지 확인
+
+  ready: { type: state, label: Git 준비 완료 }
+
+  # type: link → 다른 코스로 가는 노드. to: "코스" (또는 "코스/할일id")
+  # 차트의 끝(리프)은 모두 link로 두면 홈 화면에 "연결된 코스"로 집계된다
+  to_editor: { type: link, label: VS Code 세팅하기, to: editor }
+  to_editor_wsl: { type: link, label: VS Code를 WSL에 연결, to: editor/wsl }
+  to_git: { type: link, label: 첫 브랜치 push하기, to: git/upstream }
+  to_github: { type: link, label: PR 머지하기, to: github }
+  to_gerrit: { type: link, label: 리뷰 올리기, to: gerrit }
+  to_docker: { type: link, label: 컨테이너 띄우기, to: docker }
+  to_trouble: { type: link, label: 접속이 막힌 곳 찾기, to: trouble }
+
+# [출발, 도착] 또는 [출발, 도착, 조건]
+flow:
+  - [fresh, brew, macOS라면]
+  - [fresh, wsl, Windows라면]
+  - [fresh, distro, Linux라면]
+  - [distro, apt, "ID=ubuntu · debian"]
+  - [distro, dnf, ID=fedora]
+  - [distro, pacman, ID=arch]
+  - [wsl, ubuntu]
+  - [ubuntu, apt]
+  - [brew, git]
+  - [apt, git]
+  - [dnf, git]
+  - [pacman, git]
+  - [git, sshkey]
+  - [sshkey, ready, "Hi 아이디! 가 나오면"]
+  - [sshkey, agent, Permission denied라면]
+  - [agent, sshkey]
+  - [sshkey, to_trouble, Connection timed out라면]
+  - [ready, to_editor, 코드를 편집하려면]
+  - [ready, to_editor_wsl, WSL에서 개발하면]
+  - [ready, to_git, 새 브랜치를 올리려면]
+  - [ready, to_github, GitHub로 협업하면]
+  - [ready, to_gerrit, Gerrit으로 협업하면]
+  - [ready, to_docker, 컨테이너로 실행하려면]

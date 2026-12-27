@@ -1,0 +1,106 @@
+topic: dev
+title: 에디터 & 도구
+color: purple
+image: ./images/editor.svg
+summary: VS Code에 설정 동기화, 확장, 저장 시 포맷까지 갖추기
+order: 2
+
+nodes:
+  installed: { type: state, label: VS Code 설치됨 }
+
+  sync:
+    label: 설정 동기화 켜기
+    desc: GitHub 또는 Microsoft 계정으로 로그인하면 설정·확장·단축키가 다른 PC와 동기화된다.
+    points:
+      - 왼쪽 아래 계정 아이콘 → Backup and Sync Settings
+      - 동기화할 항목(설정, 확장, 단축키 등)을 고른다
+
+  ext:
+    label: 기본 확장 설치
+    desc: 처음 세팅이라면 린트·포맷 확장부터 깐다.
+    commands:
+      - code --install-extension dbaeumer.vscode-eslint
+      - code --install-extension esbenp.prettier-vscode
+      - code --install-extension EditorConfig.EditorConfig
+    points:
+      - 확장 탭에서 검색해서 설치해도 같다
+
+  cli:
+    label: 터미널에서 code 명령 쓰기
+    desc: 터미널에서 code . 으로 현재 폴더를 바로 연다.
+    commands:
+      - code .
+    points:
+      - "macOS: 명령 팔레트(⇧⌘P) → Shell Command: Install 'code' command in PATH"
+      - Windows는 설치할 때 PATH 추가 옵션이 기본으로 켜져 있다
+    warnings:
+      - 설정 후에도 command not found면 터미널을 새로 연다
+
+  wsl:
+    label: WSL 확장으로 연결
+    desc: VS Code는 Windows에, 코드와 도구는 WSL에 둔 채로 개발한다.
+    commands:
+      - code --install-extension ms-vscode-remote.remote-wsl
+      - code .
+    points:
+      - WSL 터미널에서 code . 을 처음 실행하면 VS Code Server가 자동 설치된다
+      - '왼쪽 아래에 "WSL: Ubuntu" 표시가 보이면 연결된 상태'
+    links:
+      - {
+          label: VS Code WSL 문서,
+          url: "https://code.visualstudio.com/docs/remote/wsl",
+        }
+
+  format:
+    label: 저장할 때 자동 포맷
+    desc: 사용자 settings.json 에 추가한다. (명령 팔레트 → Preferences Open User Settings (JSON))
+    commands:
+      - '"editor.formatOnSave": true'
+
+  formatter:
+    label: 기본 포매터 지정
+    desc: 포매터 확장이 여러 개면 VS Code가 무엇을 쓸지 몰라서 포맷을 하지 않는다.
+    commands:
+      - '"editor.defaultFormatter": "esbenp.prettier-vscode"'
+    points:
+      - 언어별로 다르게 하려면 "[python]" 같은 언어 블록 안에 지정
+    warnings:
+      - 프로젝트의 .vscode/settings.json 이 사용자 설정보다 우선한다
+
+  ready: { type: state, label: 에디터 준비 완료 }
+
+  source:
+    label: 소스 제어 패널에서 커밋
+    desc: 바뀐 파일을 눈으로 비교하면서 필요한 것만 골라 커밋한다.
+    points:
+      - 왼쪽 소스 제어 아이콘(Ctrl+Shift+G)을 연다
+      - 파일 옆 + 로 스테이징하고, 메시지를 적은 뒤 커밋
+
+  to_wsl: { type: link, label: WSL2 설치하기, to: setup/wsl }
+  to_gitcfg: { type: link, label: Git 사용자 설정하기, to: setup/git }
+  to_conflict: { type: link, label: 충돌 해결하기, to: git/conflict }
+  to_git: { type: link, label: push가 거부된 이유 찾기, to: git }
+  to_github: { type: link, label: PR 머지하기, to: github }
+  to_docker: { type: link, label: 컨테이너 띄우기, to: docker }
+  to_trouble: { type: link, label: 접속이 막힌 곳 찾기, to: trouble }
+
+# [출발, 도착] 또는 [출발, 도착, 조건]
+flow:
+  - [installed, sync, 쓰던 설정이 있으면]
+  - [installed, ext, 처음 세팅이면]
+  - [sync, cli]
+  - [ext, cli]
+  - [cli, wsl, WSL에서 개발하면]
+  - [cli, format]
+  - [wsl, format]
+  - [format, formatter, 저장해도 포맷이 안 되면]
+  - [format, ready, 잘 되면]
+  - [formatter, ready]
+  - [wsl, to_wsl, WSL이 없으면]
+  - [wsl, to_trouble, 서버 다운로드가 안 되면]
+  - [ready, source, 고친 코드를 커밋하려면]
+  - [ready, to_docker, 컨테이너에서 개발하려면]
+  - [source, to_gitcfg, 이름·이메일을 물으면]
+  - [source, to_conflict, 충돌 표시가 있으면]
+  - [source, to_git, push가 거부되면]
+  - [source, to_github, push까지 됐으면]

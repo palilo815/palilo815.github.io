@@ -1,0 +1,87 @@
+---
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "../styles/global.css";
+import "../styles/themes.css";
+import Header from "../components/Header.astro";
+import Sidebar from "../components/Sidebar.astro";
+import { loadTopics } from "../lib/data";
+import { url } from "../lib/url";
+import { THEMES, THEME_KEY } from "../lib/themes";
+import {
+  BELT_COLORS,
+  BELT_KEY,
+  DEFAULT_BELT,
+  STRIPE_COUNTS,
+} from "../lib/belt";
+
+interface Props {
+  title?: string;
+  description?: string;
+  current?: string;
+}
+const {
+  title,
+  description = "공부한 내용을 상태 → 조건 → 할 일 플로우차트로 정리합니다.",
+  current,
+} = Astro.props;
+const topics = await loadTopics();
+const courses = topics.flatMap(t => t.courses);
+const themeModes = Object.fromEntries(THEMES.map(t => [t.id, t.mode]));
+const fullTitle = title ? `${title} · JJ Flow` : "JJ Flow";
+---
+
+<!doctype html>
+<html
+  lang="ko"
+  data-pagefind-ignore="all"
+  data-belt={DEFAULT_BELT.color}
+  data-belt-stripes={DEFAULT_BELT.stripes}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={`${url()}favicon.svg`} />
+    <script is:inline define:vars={{ BELT_COLORS, BELT_KEY, STRIPE_COUNTS }}>
+      try {
+        const savedBelt = JSON.parse(localStorage.getItem(BELT_KEY));
+        if (
+          savedBelt &&
+          Object.hasOwn(BELT_COLORS, savedBelt.color) &&
+          STRIPE_COUNTS.includes(savedBelt.stripes)
+        ) {
+          document.documentElement.dataset.belt = savedBelt.color;
+          document.documentElement.dataset.beltStripes = savedBelt.stripes;
+        }
+      } catch {
+        // Keep the default belt if the stored selection is unreadable.
+      }
+    </script>
+    <script is:inline define:vars={{ themeModes, THEME_KEY }}>
+      // 화면이 그려지기 전에 테마를 정해서 깜빡임을 막는다. (Header의 테마 메뉴와 같은 규칙)
+      var v = localStorage.getItem(THEME_KEY);
+      var id = themeModes[v]
+        ? v
+        : matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      document.documentElement.dataset.theme = id;
+      document.documentElement.dataset.mode = themeModes[id];
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <Header courses={courses} />
+      <div class="app-body">
+        <Sidebar topics={topics} current={current} />
+        <main class="main"><slot /></main>
+      </div>
+    </div>
+    <script>
+      import { bindProgress } from "../lib/progress-dom";
+      bindProgress();
+    </script>
+  </body>
+</html>

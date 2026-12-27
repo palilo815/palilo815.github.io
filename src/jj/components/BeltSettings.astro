@@ -1,0 +1,119 @@
+---
+import { BELT_COLORS, DEFAULT_BELT, STRIPE_COUNTS } from "../lib/belt";
+---
+
+<details class="belt-settings">
+  <summary class="btn">벨트 설정</summary>
+  <form id="jj-belt-settings">
+    <label>
+      벨트 색
+      <select name="color">
+        {
+          Object.entries(BELT_COLORS).map(([color, label]) => (
+            <option value={color} selected={color === DEFAULT_BELT.color}>
+              {label}
+            </option>
+          ))
+        }
+      </select>
+    </label>
+    <label>
+      그랄 수
+      <select name="stripes">
+        {
+          STRIPE_COUNTS.map(stripes => (
+            <option value={stripes} selected={stripes === DEFAULT_BELT.stripes}>
+              {stripes}그랄
+            </option>
+          ))
+        }
+      </select>
+    </label>
+    <small role="status"></small>
+  </form>
+</details>
+
+<script>
+  import { BELT_KEY, DEFAULT_BELT } from "../lib/belt";
+
+  const form = document.querySelector<HTMLFormElement>("#jj-belt-settings")!;
+  const color = form.elements.namedItem("color") as HTMLSelectElement;
+  const stripes = form.elements.namedItem("stripes") as HTMLSelectElement;
+  const status = form.querySelector<HTMLElement>('[role="status"]')!;
+  const { dataset } = document.documentElement;
+
+  color.value = dataset.belt ?? DEFAULT_BELT.color;
+  stripes.value = dataset.beltStripes ?? String(DEFAULT_BELT.stripes);
+
+  form.addEventListener("change", () => {
+    dataset.belt = color.value;
+    dataset.beltStripes = stripes.value;
+    try {
+      localStorage.setItem(
+        BELT_KEY,
+        JSON.stringify({ color: color.value, stripes: Number(stripes.value) })
+      );
+      status.textContent = "";
+    } catch {
+      status.textContent = "이 브라우저에 설정을 저장할 수 없습니다.";
+    }
+  });
+</script>
+
+<style>
+  .belt-settings {
+    margin-top: 16px;
+    width: max-content;
+    max-width: 100%;
+  }
+  summary {
+    cursor: pointer;
+  }
+  summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-left: 3px;
+    margin-bottom: 2px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+  }
+  details[open] summary::after {
+    margin-bottom: -2px;
+    transform: rotate(225deg);
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--seam);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  label {
+    display: grid;
+    gap: 3px;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  select {
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid var(--seam-strong);
+    border-radius: var(--r-md);
+    background: var(--ground);
+    color: var(--ink);
+    font: inherit;
+  }
+  small:empty {
+    display: none;
+  }
+  small {
+    flex-basis: 100%;
+    color: var(--danger);
+  }
+</style>

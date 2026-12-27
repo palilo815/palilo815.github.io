@@ -1,0 +1,98 @@
+topic: ops
+title: 문제 해결
+color: red
+image: ./images/trouble.svg
+summary: 서버에 접속이 안 될 때 서버, 포트, 방화벽 중 어디 문제인지 가르기
+order: 2
+
+nodes:
+  start: { type: state, label: 서버에 접속이 안 된다 }
+
+  curl:
+    label: curl로 접속해 보기
+    desc: 브라우저 캐시나 확장 프로그램의 영향 없이 서버만 확인한다. 3000은 내 서버 포트로 바꾼다.
+    commands:
+      - curl -v --max-time 5 http://localhost:3000
+
+  listen:
+    label: 포트가 열려 있는지 확인
+    desc: 연결 거부는 그 주소와 포트에서 듣고 있는 프로그램이 없다는 뜻이다.
+    commands:
+      - ss -ltnp | grep ':3000'
+    points:
+      - macOS는 lsof -nP -iTCP:3000 -sTCP:LISTEN
+
+  run:
+    label: 서버 켜고 로그 보기
+    commands:
+      - pnpm dev
+    points:
+      - 로그에 나온 포트 번호가 접속한 번호와 같은지 확인
+
+  find:
+    label: 포트를 쓰는 프로그램 찾기
+    commands:
+      - lsof -nP -iTCP:3000 -sTCP:LISTEN
+      - kill PID번호
+    points:
+      - 끄기 전에 어떤 프로그램인지 이름을 확인
+      - 끄면 안 되는 프로그램이라면 내 서버의 포트를 바꾼다
+    warnings:
+      - kill -9 는 정리할 틈 없이 끝내므로 마지막에만 쓴다
+
+  bind:
+    label: 외부에도 열기
+    desc: 127.0.0.1로 열린 서버는 그 컴퓨터에서만 접속할 수 있다.
+    commands:
+      - pnpm dev --host 0.0.0.0
+    warnings:
+      - 같은 네트워크의 누구나 접속할 수 있게 된다. 공용 와이파이에서는 피한다
+
+  firewall:
+    label: 방화벽 확인
+    desc: 응답 없이 시간만 초과되면 중간에서 막혔을 가능성이 크다.
+    commands:
+      - sudo ufw status
+      - sudo ufw allow 3000/tcp
+    points:
+      - 클라우드 서버라면 보안 그룹(인바운드 규칙)도 확인
+
+  code:
+    label: 상태 코드 읽기
+    desc: 응답이 왔다면 네트워크는 정상이다. 4xx는 요청 쪽, 5xx는 서버 쪽부터 본다.
+    commands:
+      - curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000
+    points:
+      - 404는 주소가 틀렸거나 없는 페이지, 401과 403은 로그인이나 권한 문제
+      - 502와 503은 앞단(프록시)은 살아 있는데 뒤의 앱이 응답하지 않는 경우가 많다
+
+  ready: { type: state, label: 접속 성공 }
+
+  to_port: { type: link, label: 컨테이너 포트 연결 확인, to: docker/port }
+  to_logs: { type: link, label: 컨테이너 로그 읽기, to: docker/logs }
+  to_editor: { type: link, label: 에디터로 코드 열기, to: editor/cli }
+  to_setup: { type: link, label: 개발 도구 설치하기, to: setup }
+  to_git: { type: link, label: 코드 push하기, to: git }
+  to_github: { type: link, label: PR 머지하기, to: github }
+  to_gerrit: { type: link, label: 리뷰 올리기, to: gerrit }
+
+# [출발, 도착] 또는 [출발, 도착, 조건]
+flow:
+  - [start, curl]
+  - [curl, listen, Connection refused]
+  - [curl, firewall, timed out]
+  - [curl, code, HTTP 오류 코드가 오면]
+  - [listen, run, 아무것도 안 나오면]
+  - [listen, bind, 다른 기기에서만 안 되면]
+  - [run, find, EADDRINUSE]
+  - [find, run]
+  - [run, ready]
+  - [bind, ready]
+  - [firewall, ready]
+  - [code, to_editor, 500이라면]
+  - [code, to_logs, 502 · 503이라면]
+  - [listen, to_port, 컨테이너로 띄웠다면]
+  - [run, to_setup, command not found라면]
+  - [ready, to_git, 고친 코드를 올리려면]
+  - [ready, to_github, GitHub PR로 합치려면]
+  - [ready, to_gerrit, Gerrit 리뷰를 받으려면]

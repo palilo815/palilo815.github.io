@@ -1,0 +1,116 @@
+topic: ops
+title: Docker
+color: green
+image: ./images/docker.svg
+summary: 컨테이너가 안 뜰 때 상태와 종료 코드로 원인 좁히기
+order: 1
+
+nodes:
+  start: { type: state, label: 컨테이너가 안 된다 }
+
+  ps:
+    label: 컨테이너 상태 확인
+    desc: 꺼진 컨테이너까지 보고 STATUS 칸을 읽는다.
+    commands:
+      - docker ps -a
+
+  install:
+    label: Docker 설치
+    commands:
+      - curl -fsSL https://get.docker.com | sh
+      - docker --version
+    points:
+      - macOS와 Windows는 Docker Desktop을 설치한다
+      - Arch 계열은 sudo pacman -S docker
+    links:
+      - {
+          label: Docker 설치 문서,
+          url: "https://docs.docker.com/engine/install/",
+        }
+
+  daemon:
+    label: Docker 켜기
+    desc: Docker 엔진이 꺼져 있다.
+    commands:
+      - sudo systemctl enable --now docker
+    points:
+      - macOS와 Windows는 Docker Desktop을 실행한다
+
+  group:
+    label: docker 그룹에 추가
+    commands:
+      - sudo usermod -aG docker $USER
+      - newgrp docker
+    warnings:
+      - docker 그룹에 들어가면 사실상 root 권한을 갖는다. 믿을 수 있는 사용자만 넣는다
+
+  fg:
+    label: 앞에서 계속 돌게 하기
+    desc: 컨테이너는 첫 프로세스가 끝나면 꺼진다. 할 일을 마치고 정상 종료한 경우다.
+    commands:
+      - docker run --rm -it my-app sh
+    points:
+      - 서버라면 CMD가 백그라운드가 아니라 포그라운드로 실행되는지 확인
+
+  logs:
+    label: 로그 읽기
+    commands:
+      - docker logs --tail 50 my-app
+    points:
+      - 환경 변수가 빠졌거나 설정 파일을 못 찾는 경우가 많다
+      - 고친 뒤 docker rm my-app 으로 지우고 다시 실행
+
+  oom:
+    label: 메모리 부족인지 확인
+    desc: 137은 강제 종료(SIGKILL)라는 뜻이다. 메모리 부족이 흔한 원인이다.
+    commands:
+      - docker inspect -f '{{.State.OOMKilled}}' my-app
+      - docker stats --no-stream
+    points:
+      - true가 나오면 메모리 한도를 늘리거나 앱의 사용량을 줄인다
+      - false라면 docker stop이나 다른 프로그램이 끝냈을 수도 있다
+
+  port:
+    label: 포트 연결 확인
+    commands:
+      - docker port my-app
+      - docker run -d --name my-app -p 8080:3000 my-app
+    points:
+      - -p 는 "내 컴퓨터 포트:컨테이너 포트" 순서
+    warnings:
+      - 앱이 컨테이너 안에서 127.0.0.1에만 열려 있으면 밖에서 접속할 수 없다. 0.0.0.0으로 연다
+
+  ready: { type: state, label: 컨테이너 정상 동작 }
+
+  to_wsl: { type: link, label: WSL2 설치하기, to: setup/wsl }
+  to_find: { type: link, label: 포트를 쓰는 프로그램 찾기, to: trouble/find }
+  to_firewall: { type: link, label: 방화벽 확인하기, to: trouble/firewall }
+  to_editor: { type: link, label: VS Code 세팅하기, to: editor }
+  to_git: { type: link, label: 코드 push하기, to: git }
+  to_github: { type: link, label: PR 머지하기, to: github }
+  to_gerrit: { type: link, label: 리뷰 올리기, to: gerrit }
+
+# [출발, 도착] 또는 [출발, 도착, 조건]
+flow:
+  - [start, ps]
+  - [ps, daemon, Cannot connect]
+  - [ps, group, permission denied]
+  - [ps, fg, Exited (0)]
+  - [ps, logs, Exited (1)]
+  - [ps, oom, Exited (137)]
+  - [ps, port, Up인데 접속이 안 되면]
+  - [ps, install, command not found]
+  - [install, to_wsl, Windows에 WSL이 없으면]
+  - [install, ps]
+  - [daemon, ps]
+  - [group, ps]
+  - [port, to_find, port is already allocated]
+  - [port, to_firewall, 다른 기기에서만 안 되면]
+  - [fg, ready]
+  - [logs, ready]
+  - [oom, ready]
+  - [port, ready]
+  - [ready, to_editor, 코드를 이어서 고치려면]
+  - [ready, to_git, 고친 코드를 올리려면]
+  - [ready, to_github, GitHub PR로 합치려면]
+  - [ready, to_gerrit, Gerrit 리뷰를 받으려면]

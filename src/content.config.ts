@@ -2,6 +2,7 @@ import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
 import { glob } from "astro/loaders";
 import config from "@/config";
+import { jjCollections } from "./jj/collections";
 
 export const BLOG_PATH = "src/content/posts";
 
@@ -29,4 +30,4 @@ const posts = defineCollection({
     }),
 });
 
-export const collections = { posts };
+export const collections = { posts, ...jjCollections };

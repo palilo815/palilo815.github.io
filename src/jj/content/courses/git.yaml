@@ -1,0 +1,113 @@
+topic: git
+title: Git
+color: orange
+image: ./images/git.svg
+summary: push가 거부될 때 오류 메시지를 읽고 원인에 맞게 대응하기
+order: 1
+
+nodes:
+  start: { type: state, label: git push가 실패했다 }
+
+  read:
+    label: 오류 메시지 읽기
+    desc: 마지막 줄보다 위쪽에 진짜 원인이 적혀 있는 경우가 많다.
+    commands:
+      - git push
+      - git status -sb
+      - git remote -v
+
+  upstream:
+    label: 업스트림 지정해서 push
+    desc: 새 브랜치를 처음 올릴 때 한 번만 하면 된다.
+    commands:
+      - git push -u origin HEAD
+    points:
+      - 매번 하기 싫다면 git config --global push.autoSetupRemote true
+
+  pull:
+    label: 원격 변경 먼저 받기
+    desc: 원격에 내가 받지 않은 커밋이 있다.
+    commands:
+      - git pull --rebase
+      - git push
+
+  lease:
+    label: 안전하게 강제 push
+    desc: 내 브랜치를 rebase했거나 amend했다면 기록이 달라져서 거부된다.
+    commands:
+      - git push --force-with-lease
+    warnings:
+      - 여럿이 쓰는 브랜치에는 하지 않는다
+      - 그냥 --force 는 다른 사람이 올린 커밋을 확인 없이 덮어쓴다
+
+  branch:
+    label: 브랜치로 올려서 PR 만들기
+    desc: main에 직접 push하지 못하게 막아 둔 저장소다.
+    commands:
+      - git switch -c my-change
+      - git push -u origin HEAD
+    points:
+      - GitHub에서 Pull Request를 열어 합친다
+
+  big:
+    label: 큰 파일 빼기
+    desc: GitHub는 100MB가 넘는 파일을 받지 않는다.
+    commands:
+      - git rm --cached 큰파일
+      - echo '큰파일' >> .gitignore
+      - git add .gitignore
+      - git commit --amend --no-edit
+    warnings:
+      - 마지막 커밋보다 앞에서 들어갔다면 amend로는 빠지지 않는다. git filter-repo 로 기록에서 지운다
+    links:
+      - {
+          label: GitHub 큰 파일 문서,
+          url: "https://docs.github.com/repositories/working-with-files/managing-large-files/about-large-files-on-github",
+        }
+
+  conflict:
+    label: 충돌 해결하기
+    desc: 양쪽이 같은 곳을 고쳤다. 남길 내용으로 고친 뒤 충돌 표시 세 줄을 모두 지운다.
+    commands:
+      - git status
+      - git diff --check
+      - git add 해결한파일
+      - git rebase --continue
+    points:
+      - merge 중이었다면 마지막 명령은 git merge --continue
+      - 지금 해결하기 어렵다면 git rebase --abort 로 시작 전으로 돌아간다
+    warnings:
+      - rebase 중에는 ours와 theirs가 반대다. ours가 옮겨 갈 브랜치, theirs가 내 커밋
+
+  ready: { type: state, label: push 성공 }
+
+  to_ssh: { type: link, label: SSH 키 등록하기, to: setup/sshkey }
+  to_gerrit: { type: link, label: refs/for로 push하기, to: gerrit/push }
+  to_trouble: { type: link, label: 접속이 막힌 곳 찾기, to: trouble }
+  to_editor: { type: link, label: VS Code 세팅하기, to: editor }
+  to_github: { type: link, label: PR 머지하기, to: github/merge }
+  to_blocked: { type: link, label: 머지가 막힌 이유 찾기, to: github }
+  to_docker: { type: link, label: 컨테이너 띄우기, to: docker }
+
+# [출발, 도착] 또는 [출발, 도착, 조건]
+flow:
+  - [start, read]
+  - [read, upstream, no upstream branch]
+  - [read, pull, fetch first]
+  - [read, lease, 내가 rebase한 뒤라면]
+  - [read, branch, protected branch]
+  - [read, big, 100MB 초과]
+  - [read, to_ssh, Permission denied]
+  - [read, to_gerrit, prohibited by Gerrit]
+  - [read, to_trouble, Connection timed out]
+  - [pull, conflict, CONFLICT가 나오면]
+  - [upstream, ready]
+  - [pull, ready]
+  - [lease, ready]
+  - [branch, ready]
+  - [big, ready]
+  - [conflict, ready]
+  - [conflict, to_editor, 에디터에서 비교하려면]
+  - [ready, to_github, 리뷰가 끝났으면]
+  - [ready, to_blocked, 머지 버튼이 막히면]
+  - [ready, to_docker, 올린 코드를 띄우려면]

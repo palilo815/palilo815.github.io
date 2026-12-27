@@ -1,0 +1,163 @@
+---
+import type { GetStaticPaths } from "astro";
+import Base from "../../jj/layouts/Base.astro";
+import Tape from "../../jj/components/Tape.astro";
+import Flowchart from "../../jj/components/islands/Flowchart";
+import StepDrawer from "../../jj/components/islands/StepDrawer";
+import { loadTopics } from "../../jj/lib/data";
+import { isTbd, stepKey, stepKeysOf, stepsOf } from "../../jj/lib/course";
+import { url } from "../../jj/lib/url";
+
+export const getStaticPaths = (async () => {
+  const topics = await loadTopics();
+  return topics.flatMap(topic =>
+    topic.courses.map(course => ({
+      params: { course: course.id },
+      props: { topic, course },
+    }))
+  );
+}) satisfies GetStaticPaths;
+
+const { topic, course } = Astro.props;
+const steps = stepsOf(course);
+const tbd = isTbd(course);
+const keys = stepKeysOf(course).join(" ");
+---
+
+<Base title={course.title} description={course.summary} current={course.id}>
+  <div class="course-page">
+    <div class="page-head">
+      <nav class="crumbs">
+        <a href={`${url()}#${topic.id}`}>{topic.title}</a>
+      </nav>
+      <div class="page-title-row">
+        <div>
+          <h1>{course.title}</h1>
+          {course.summary && <p class="muted">{course.summary}</p>}
+        </div>
+        {
+          tbd ? (
+            <span class="tbd">TBD</span>
+          ) : (
+            <div class="mastery">
+              <div class="mastery-num">
+                <strong data-count="mastered" data-keys={keys}>
+                  0
+                </strong>
+                /{steps.length} 완료
+                <span class="muted" data-hide-zero hidden>
+                  {" "}
+                  ·{" "}
+                  <span data-count="learning" data-keys={keys}>
+                    0
+                  </span>{" "}
+                  진행 중
+                </span>
+              </div>
+              <div class="mastery-bar" data-bar data-keys={keys}>
+                <>
+                  <i />
+                  <i class="learning" />
+                </>
+              </div>
+            </div>
+          )
+        }
+      </div>
+      {
+        !tbd && (
+          <div class="tabs" role="tablist">
+            <button role="tab" data-tab="flow" class="on" aria-selected="true">
+              플로우차트
+            </button>
+            <button role="tab" data-tab="list" aria-selected="false">
+              할 일 목록 <span class="tab-count">{steps.length}</span>
+            </button>
+          </div>
+        )
+      }
+    </div>
+
+    {
+      tbd ? (
+        <div class="tbd-page">
+          <strong>아직 준비 중인 코스예요</strong>
+          <p>플로우차트를 정리하는 대로 채울 예정입니다.</p>
+          {import.meta.env.DEV && (
+            <p>
+              <code>src/jj/content/courses/{course.id}.yaml</code> 에 nodes와
+              flow를 적으면 플로우차트가 나타나요. (이 줄은 개발 서버에서만
+              보여요)
+            </p>
+          )}
+        </div>
+      ) : (
+        <div class="course-body">
+          <div class="pane" data-pane="flow">
+            <Flowchart client:only="react" course={course}>
+              <div slot="fallback" class="flow-wrap flow-loading">
+                플로우차트 불러오는 중…
+              </div>
+            </Flowchart>
+          </div>
+
+          <div class="pane step-list-wrap" data-pane="list" hidden>
+            <ol class="step-list">
+              {steps.map(t => (
+                <li>
+                  <button data-open-step={t.id}>
+                    <span class="tl-num">{t.num}</span>
+                    <span class="tl-main">
+                      <span class="tl-label">{t.node.label}</span>
+                      {t.node.desc && (
+                        <span class="tl-desc">{t.node.desc}</span>
+                      )}
+                    </span>
+                    <span class="tl-status">
+                      <Tape tapeKey={stepKey(course.id, t.id)} />
+                      <span data-status-label={stepKey(course.id, t.id)}>
+                        아직
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <StepDrawer client:only="react" course={course} />
+        </div>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import { $activeStep, $tab } from "../../jj/lib/stores";
+
+  // 탭 전환 (플로우차트 ↔ 할 일 목록)
+  const tabs = document.querySelectorAll<HTMLButtonElement>("[data-tab]");
+  const panes = document.querySelectorAll<HTMLElement>("[data-pane]");
+  tabs.forEach(b =>
+    b.addEventListener("click", () =>
+      $tab.set(b.dataset.tab as "flow" | "list")
+    )
+  );
+  $tab.subscribe(t => {
+    tabs.forEach(b => {
+      b.classList.toggle("on", b.dataset.tab === t);
+      b.setAttribute("aria-selected", String(b.dataset.tab === t));
+    });
+    panes.forEach(p => (p.hidden = p.dataset.pane !== t));
+  });
+
+  // 목록에서 항목 클릭 → 상세 패널
+  const items =
+    document.querySelectorAll<HTMLButtonElement>("[data-open-step]");
+  items.forEach(b =>
+    b.addEventListener("click", () => $activeStep.set(b.dataset.openStep!))
+  );
+  $activeStep.subscribe(id =>
+    items.forEach(b => b.classList.toggle("on", b.dataset.openStep === id))
+  );
+</script>

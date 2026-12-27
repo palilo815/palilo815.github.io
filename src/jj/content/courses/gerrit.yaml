@@ -1,0 +1,126 @@
+topic: git
+title: Gerrit
+color: green
+image: ./images/gerrit.svg
+summary: 커밋을 리뷰로 올리고, 의견을 반영해 Submit하기까지
+order: 2
+
+nodes:
+  start: { type: state, label: 고친 코드를 리뷰받고 싶다 }
+
+  commit:
+    label: 커밋 만들기
+    desc: Gerrit에서는 커밋 하나가 리뷰 하나(change)가 된다. 한 커밋에는 한 가지 일만 담는다.
+    commands:
+      - git fetch origin
+      - git switch -c fix-login origin/main
+      - git add 고친파일
+      - git commit
+
+  push:
+    label: refs/for로 push
+    desc: main에 바로 넣지 않고 "main에 넣을 리뷰"로 올린다.
+    commands:
+      - git push origin HEAD:refs/for/main
+    points:
+      - 성공하면 출력에 change 주소가 나온다
+      - 아직 작업 중이면 refs/for/main%wip 로 올린다
+    links:
+      - {
+          label: Gerrit 업로드 문서,
+          url: "https://gerrit-review.googlesource.com/Documentation/user-upload.html",
+        }
+
+  hook:
+    label: commit-msg 훅 설치
+    desc: 커밋 메시지에 Change-Id를 자동으로 넣어 주는 훅이다. 저장소마다 한 번만 설치한다.
+    commands:
+      - |-
+        hooks="$(git rev-parse --git-dir)/hooks"
+        mkdir -p "$hooks"
+        curl -fLo "$hooks/commit-msg" https://gerrit.example.com/tools/hooks/commit-msg
+        chmod +x "$hooks/commit-msg"
+      - git commit --amend --no-edit
+    points:
+      - gerrit.example.com은 내가 쓰는 Gerrit 주소로 바꾼다
+      - git log -1 로 Change-Id 줄이 생겼는지 확인
+    links:
+      - {
+          label: Change-Id 문서,
+          url: "https://gerrit-review.googlesource.com/Documentation/user-changeid.html",
+        }
+
+  email:
+    label: 커밋 이메일 고치기
+    desc: 커밋의 이메일이 Gerrit 계정에 등록된 이메일과 달라서 거부됐다.
+    commands:
+      - git config user.email "me@example.com"
+      - git commit --amend --reset-author --no-edit
+    points:
+      - Gerrit의 Settings → Email Addresses 에 등록된 주소를 쓴다
+
+  same:
+    label: 바뀐 내용 있는지 확인
+    desc: 이미 올린 커밋과 똑같다. 고친 내용을 커밋에 넣지 않은 경우가 많다.
+    commands:
+      - git status
+      - git add 고친파일
+      - git commit --amend --no-edit
+
+  perm:
+    label: 올리는 위치와 권한 확인
+    desc: 브랜치에 직접 push했거나, 그 브랜치에 올릴 권한이 없다.
+    points:
+      - 주소가 refs/for/브랜치 형태인지 확인
+      - 맞는데도 거부되면 프로젝트 관리자에게 권한을 요청
+
+  ready: { type: state, label: 리뷰가 올라갔다 }
+
+  amend:
+    label: 의견 반영해서 다시 올리기
+    desc: 새 커밋을 만들지 않고 같은 커밋을 고친다. Change-Id가 같으면 같은 리뷰의 새 patch set이 된다.
+    commands:
+      - git add 고친파일
+      - git commit --amend --no-edit
+    points:
+      - 커밋 메시지의 Change-Id 줄은 지우지 않는다
+      - 반영한 의견은 Gerrit 화면에서 Done으로 답한다
+
+  submit:
+    label: Submit하기
+    desc: 필요한 점수를 모두 받으면 Submit 버튼이 켜진다. 누르면 대상 브랜치에 들어간다.
+    points:
+      - 필요한 점수는 저장소마다 다르다. 보통 Code-Review +2와 Verified +1
+      - 버튼이 꺼져 있으면 화면의 Submit Requirements에서 빠진 항목을 본다
+
+  to_ssh: { type: link, label: SSH 키 만들기, to: setup/sshkey }
+  to_gitcfg: { type: link, label: Git 사용자 설정하기, to: setup/git }
+  to_trouble: { type: link, label: 접속이 막힌 곳 찾기, to: trouble }
+  to_conflict: { type: link, label: 충돌 해결하기, to: git/conflict }
+  to_logs: { type: link, label: 컨테이너 로그 읽기, to: docker/logs }
+  to_docker: { type: link, label: 컨테이너 띄우기, to: docker }
+  to_down: { type: link, label: 서버 상태 확인하기, to: trouble/curl }
+
+# [출발, 도착] 또는 [출발, 도착, 조건]
+flow:
+  - [start, commit]
+  - [commit, push]
+  - [push, hook, missing Change-Id]
+  - [push, email, 이메일이 등록되지 않음]
+  - [push, same, no new changes]
+  - [push, perm, prohibited by Gerrit]
+  - [push, ready, 성공하면]
+  - [hook, push]
+  - [email, push]
+  - [same, push]
+  - [perm, push]
+  - [push, to_ssh, Permission denied]
+  - [push, to_trouble, Connection timed out]
+  - [email, to_gitcfg, 모든 저장소에서 바꾸려면]
+  - [ready, amend, 고칠 의견이 오면]
+  - [amend, push]
+  - [ready, to_conflict, Merge Conflict가 뜨면]
+  - [ready, to_logs, CI 컨테이너가 실패하면]
+  - [ready, submit, 점수를 다 받으면]
+  - [submit, to_docker, 합친 코드를 띄우려면]
+  - [submit, to_down, 배포 뒤 접속이 안 되면]

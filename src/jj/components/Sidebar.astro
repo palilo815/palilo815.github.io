@@ -1,0 +1,49 @@
+---
+import type { Topic } from "../lib/types";
+import { isTbd, stepKeysOf } from "../lib/course";
+import { url } from "../lib/url";
+
+interface Props {
+  topics: Topic[];
+  current?: string;
+}
+const { topics, current } = Astro.props;
+---
+
+<div class="scrim" data-scrim></div>
+<aside class="sidebar">
+  {
+    topics.map(t => (
+      <section class="side-topic">
+        <h2 class="sidebar-title">{t.title}</h2>
+        <ul class="side-courses">
+          {t.courses.map(c => {
+            const keys = stepKeysOf(c);
+            return (
+              <li>
+                <a
+                  href={url(c.id)}
+                  class:list={{ on: current === c.id }}
+                  aria-current={current === c.id ? "page" : undefined}
+                >
+                  <span class={`tone-dot tone-${c.color}`} />
+                  <span class="course-name">{c.title}</span>
+                  {isTbd(c) ? (
+                    <span class="tbd">TBD</span>
+                  ) : (
+                    <span class="count" data-full-when-done>
+                      <span data-count="mastered" data-keys={keys.join(" ")}>
+                        0
+                      </span>
+                      /{keys.length}
+                    </span>
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</aside>

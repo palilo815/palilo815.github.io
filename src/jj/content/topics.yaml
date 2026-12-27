@@ -1,0 +1,15 @@
+# 분야 목록. 코스 여러 개를 묶는다. courses/<코스>.yaml의 topic에 여기 id를 적는다.
+- id: dev
+  title: 개발 준비
+  summary: 컴퓨터와 도구를 내 손에 맞게 갖추기
+  order: 1
+
+- id: git
+  title: Git
+  summary: 버전 관리와 코드 리뷰
+  order: 2
+
+- id: ops
+  title: 서버 & 운영
+  summary: 띄우고, 막히면 원인 찾기
+  order: 3

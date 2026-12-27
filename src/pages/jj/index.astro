@@ -1,0 +1,177 @@
+---
+import Base from "../../jj/layouts/Base.astro";
+import BeltSettings from "../../jj/components/BeltSettings.astro";
+import { loadTopics } from "../../jj/lib/data";
+import { isTbd, stepKeysOf } from "../../jj/lib/course";
+import { url } from "../../jj/lib/url";
+
+const topics = await loadTopics();
+const courses = topics.flatMap(t => t.courses);
+const allKeys = courses.flatMap(stepKeysOf);
+const total = allKeys.length;
+---
+
+<Base>
+  <div class="home page-pad">
+    <section class="hero">
+      <div>
+        <h1>공부를 플로우차트로</h1>
+        <p>
+          {topics.length}개 분야 · {courses.length}개 코스 · {total}개 할 일. 각
+          코스는 인터랙티브 플로우차트예요. 지금 상황과 조건에 따라 무엇을 해야
+          하는지 정리합니다.
+        </p>
+        <BeltSettings />
+      </div>
+
+      <div class="overall" aria-label="전체 진행도">
+        <div class="overall-head">
+          <span class="overall-label">전체 진행도</span>
+          <strong class="overall-pct" data-percent data-keys={allKeys.join(" ")}
+            >0%</strong
+          >
+        </div>
+        <div
+          class="mastery-bar overall-bar"
+          data-bar
+          data-keys={allKeys.join(" ")}
+        >
+          <i></i><i class="learning"></i>
+        </div>
+        <dl class="overall-stats">
+          <div>
+            <dt>완료</dt><dd
+              data-count="mastered"
+              data-keys={allKeys.join(" ")}
+            >
+              0
+            </dd>
+          </div>
+          <div>
+            <dt>진행 중</dt><dd
+              data-count="learning"
+              data-keys={allKeys.join(" ")}
+            >
+              0
+            </dd>
+          </div>
+          <div>
+            <dt>남음</dt><dd data-count="todo" data-keys={allKeys.join(" ")}>
+              {total}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    {
+      topics.map(t => {
+        const topicKeys = t.courses.flatMap(stepKeysOf).join(" ");
+        return (
+          <section class="topic" id={t.id} aria-labelledby={`topic-${t.id}`}>
+            <header class="topic-head">
+              <div>
+                <h2 id={`topic-${t.id}`}>{t.title}</h2>
+                <p>
+                  {t.summary && `${t.summary} · `}
+                  {t.courses.length}개 코스
+                </p>
+              </div>
+              <div class="topic-progress">
+                <strong data-percent data-keys={topicKeys}>
+                  0%
+                </strong>
+                <div class="mastery-bar" data-bar data-keys={topicKeys}>
+                  <>
+                    <i />
+                    <i class="learning" />
+                  </>
+                </div>
+              </div>
+            </header>
+            <div class="course-list">
+              {t.courses.map(c => {
+                const keys = stepKeysOf(c);
+                const joined = keys.join(" ");
+                return (
+                  <article
+                    class:list={[
+                      "course-panel belt-weave",
+                      `tone-${c.color}`,
+                      { "has-image": c.image },
+                    ]}
+                  >
+                    <header class="course-row">
+                      <h3>
+                        <a href={url(c.id)}>{c.title}</a>
+                      </h3>
+                      {isTbd(c) ? (
+                        <span class="tbd">TBD</span>
+                      ) : (
+                        <>
+                          {/* 카드 전체 링크 위에 올라와 있어야 마우스를 감지하므로, 눌렀을 때도 이동하도록 이것도 링크 */}
+                          <a
+                            class="course-progress"
+                            href={url(c.id)}
+                            tabindex="-1"
+                          >
+                            <div
+                              class="course-bar"
+                              role="progressbar"
+                              aria-label={`${c.title} 완료`}
+                              aria-valuemin="0"
+                              aria-valuemax="100"
+                              aria-valuenow="0"
+                              data-bar
+                              data-keys={joined}
+                            >
+                              <i />
+                            </div>
+                            <span class="course-tip">
+                              <span data-count="mastered" data-keys={joined}>
+                                0
+                              </span>
+                              /{keys.length}
+                            </span>
+                          </a>
+                          <span
+                            class="course-pct"
+                            data-percent
+                            data-keys={joined}
+                          >
+                            0%
+                          </span>
+                        </>
+                      )}
+                    </header>
+                    {c.summary && <p class="course-summary">{c.summary}</p>}
+
+                    {c.destinations.length > 0 && (
+                      <ul class="dests" aria-label="연결된 코스와 링크 개수">
+                        {c.destinations.map(d => (
+                          <li class={`tone-${d.color}`}>
+                            <i aria-hidden="true" />
+                            {d.title} <b>{d.count}</b>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {c.image && (
+                      <img
+                        class="course-image"
+                        src={c.image}
+                        alt=""
+                        width="112"
+                        height="112"
+                      />
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })
+    }
+  </div>
+</Base>

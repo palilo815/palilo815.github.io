@@ -1,0 +1,12 @@
+---
+// 벨트 그랄(테이프) 숙련도 표시. 실제 상태는 progress-dom 이 브라우저에서 채운다.
+interface Props {
+  tapeKey: string;
+  size?: "sm" | "md";
+}
+const { tapeKey, size = "md" } = Astro.props;
+---
+
+<span class={`tape tape-${size}`} data-tape={tapeKey} aria-hidden="true"
+  ><i class="tape-unknown"></i><i class="tape-unknown"></i></span
+>
