@@ -1,7 +1,9 @@
 import dagre from "@dagrejs/dagre";
 import { MarkerType, Position, type Edge, type Node } from "@xyflow/react";
-import type { Course } from "./types";
+import type { Course, Tone } from "./types";
 import { stepsOf } from "./course";
+import { findBackLinks } from "./flow-rules";
+import { route } from "./route";
 
 export type FlowNodeData = {
   label: string;
@@ -11,15 +13,19 @@ export type FlowNodeData = {
   focus?: boolean;
   /** ref 노드: 되돌아가는 대상 노드 id */
   refTo?: string;
-  /** link 노드: 이동할 주소와 코스 제목 */
+  /** link 노드: 이동할 주소와 코스 제목·색 */
   href?: string;
   toTitle?: string;
+  toColor?: Tone;
 };
 
 export type FlowNode = Node<
   FlowNodeData,
   "state" | "step" | "link" | "condition" | "ref"
 >;
+
+/** path: layout이 계산한 SVG 경로 */
+export type FlowEdge = Edge<{ path: string }, "routed">;
 
 const SIZE = {
   state: { w: 210, h: 52 },
@@ -28,27 +34,6 @@ const SIZE = {
   condition: { w: 176, h: 40 },
   ref: { w: 150, h: 32 },
 };
-
-/** 순환을 만드는 연결(뒤로 돌아가는 화살표)의 flow 인덱스를 찾는다 */
-function findBackLinks(c: Course): Set<number> {
-  const out = new Map<string, { to: string; i: number }[]>();
-  c.flow.forEach(([from, to], i) =>
-    out.set(from, [...(out.get(from) ?? []), { to, i }])
-  );
-  const back = new Set<number>();
-  const state = new Map<string, 1 | 2>(); // 1 = 방문 중, 2 = 완료
-  const visit = (id: string) => {
-    state.set(id, 1);
-    for (const { to, i } of out.get(id) ?? []) {
-      const st = state.get(to);
-      if (st === 1) back.add(i);
-      else if (!st) visit(to);
-    }
-    state.set(id, 2);
-  };
-  for (const [from] of c.flow) if (!state.has(from)) visit(from);
-  return back;
-}
 
 /** 코스 정의 → React Flow 노드/엣지 (조건은 중간 노드로 변환) */
 export function buildGraph(c: Course): { nodes: FlowNode[]; edges: Edge[] } {
@@ -63,13 +48,14 @@ export function buildGraph(c: Course): { nodes: FlowNode[]; edges: Edge[] } {
       stepId: n.type === "step" ? id : undefined,
       href: n.href,
       toTitle: n.toTitle,
+      toColor: n.toColor,
     },
   }));
 
   const edges: Edge[] = [];
   const condIds = new Map<string, string>();
   const marker = { type: MarkerType.ArrowClosed, width: 16, height: 16 };
-  const back = findBackLinks(c);
+  const back = findBackLinks(c.flow);
 
   c.flow.forEach(([from, target, when], i) => {
     let to = target;
@@ -113,36 +99,66 @@ export function buildGraph(c: Course): { nodes: FlowNode[]; edges: Edge[] } {
   return { nodes, edges };
 }
 
-/** dagre 자동 배치 (위 → 아래). measured 크기가 있으면 그것을 쓴다. */
-export function layout(nodes: FlowNode[], edges: Edge[]): FlowNode[] {
+/** 자동 배치 (위 → 아래)와 화살표 경로. measured 크기가 있으면 그것을 쓴다. */
+export function layout(
+  nodes: FlowNode[],
+  edges: Edge[]
+): { nodes: FlowNode[]; edges: FlowEdge[] } {
   const g = new dagre.graphlib.Graph();
   g.setGraph({
     rankdir: "TB",
     nodesep: 28,
+    edgesep: 28,
     ranksep: 44,
     marginx: 20,
     marginy: 20,
   });
   g.setDefaultEdgeLabel(() => ({}));
-  for (const n of nodes) {
+  const sizeOf = (n: FlowNode) => {
     const s = SIZE[n.type ?? "step"];
-    g.setNode(n.id, {
+    return {
       width: n.measured?.width ?? s.w,
       height: n.measured?.height ?? s.h,
-    });
-  }
-  for (const e of edges) g.setEdge(e.source, e.target);
+    };
+  };
+  for (const n of nodes) g.setNode(n.id, sizeOf(n));
+  const isDashed = (e: Edge) => e.className === "to-cond";
+  // 한 노드에서 갈라지는 조건들은 바로 아래 한 줄에 모은다 (긴 선은 조건 뒤에 둔다)
+  for (const e of edges)
+    g.setEdge(e.source, e.target, { weight: isDashed(e) ? 8 : 1 });
   dagre.layout(g);
 
-  return nodes.map(n => {
-    const p = g.node(n.id);
-    const w = n.measured?.width ?? SIZE[n.type ?? "step"].w;
-    const hh = n.measured?.height ?? SIZE[n.type ?? "step"].h;
-    return {
-      ...n,
-      targetPosition: Position.Top,
-      sourcePosition: Position.Bottom,
-      position: { x: p.x - w / 2, y: p.y - hh / 2 },
-    };
-  });
+  const { y, paths } = route(
+    nodes.map(n => {
+      const { x, y, width, height } = g.node(n.id);
+      return { id: n.id, x, y, w: width, h: height };
+    }),
+    edges.map(e => ({
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      dashed: isDashed(e),
+      points: g.edge(e.source, e.target).points,
+    }))
+  );
+
+  return {
+    nodes: nodes.map(n => {
+      const { width, height } = sizeOf(n);
+      return {
+        ...n,
+        targetPosition: Position.Top,
+        sourcePosition: Position.Bottom,
+        position: {
+          x: g.node(n.id).x - width / 2,
+          y: y.get(n.id)! - height / 2,
+        },
+      };
+    }),
+    edges: edges.map(e => ({
+      ...e,
+      type: "routed",
+      data: { path: paths.get(e.id)! },
+    })),
+  };
 }

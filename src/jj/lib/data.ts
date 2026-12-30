@@ -11,6 +11,19 @@ export async function loadCourses(): Promise<Course[]> {
   const entries = await getCollection("jjCourses");
   const byId = new Map(entries.map(c => [c.id, c]));
 
+  // 코스의 색은 분야(topics.yaml)에서 가져온다
+  const topics = new Map(
+    (await getCollection("jjTopics")).map(t => [t.id, t.data])
+  );
+  const colorOf = (c: (typeof entries)[number]) => {
+    const topic = topics.get(c.data.topic);
+    if (!topic)
+      throw new Error(
+        `코스 "${c.id}": topic "${c.data.topic}" — 그런 분야가 없어요. src/jj/content/topics.yaml에 등록하세요.`
+      );
+    return topic.color;
+  };
+
   // link 노드: 대상 코스(와 할 일)가 실제로 있는지 확인하고 주소·제목을 채운다
   const resolveNode = (
     courseId: string,
@@ -25,17 +38,24 @@ export async function loadCourses(): Promise<Course[]> {
       throw new Error(
         `${where} — 그런 코스가 없어요. "코스" 또는 "코스/할일id" 형식으로 적어 주세요.`
       );
+    if (course === courseId)
+      throw new Error(
+        `${where} — 자기 코스로는 link를 만들 수 없어요. 화살표로 이으세요.`
+      );
     if (step !== undefined && target.data.nodes[step]?.type !== "step") {
       throw new Error(
         `${where} — 코스 "${course}"에 할 일 "${step}"이 없어요.`
       );
     }
+    const toStep = step ? target.data.nodes[step] : undefined;
     return {
       ...n,
-      label:
-        n.label ?? (step ? target.data.nodes[step].label! : target.data.title),
+      label: n.label ?? toStep?.label ?? target.data.title,
       href: url(course) + (step ? `?t=${step}` : ""),
       toTitle: target.data.title,
+      toColor: colorOf(target),
+      toSummary: target.data.summary,
+      toStep: toStep && { label: toStep.label!, desc: toStep.desc },
     };
   };
 
@@ -53,7 +73,7 @@ export async function loadCourses(): Promise<Course[]> {
       .map(([id, count]) => ({
         id,
         title: byId.get(id)!.data.title,
-        color: byId.get(id)!.data.color,
+        color: colorOf(byId.get(id)!),
         count,
       }))
       .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
@@ -63,6 +83,7 @@ export async function loadCourses(): Promise<Course[]> {
     .map(c => ({
       id: c.id,
       ...c.data,
+      color: colorOf(c),
       image: c.data.image?.src,
       nodes: Object.fromEntries(
         Object.entries(c.data.nodes).map(([id, n]) => [
@@ -79,14 +100,6 @@ export async function loadCourses(): Promise<Course[]> {
 export async function loadTopics(): Promise<Topic[]> {
   const entries = await getCollection("jjTopics");
   const courses = await loadCourses();
-  const known = new Set(entries.map(t => t.id));
-  for (const c of courses) {
-    if (!known.has(c.topic)) {
-      throw new Error(
-        `코스 "${c.id}": topic "${c.topic}" — 그런 분야가 없어요. src/jj/content/topics.yaml에 등록하세요.`
-      );
-    }
-  }
   return entries
     .map(t => ({
       id: t.id,

@@ -1,6 +1,5 @@
 topic: ops
 title: 문제 해결
-color: red
 image: ./images/trouble.svg
 summary: 서버에 접속이 안 될 때 서버, 포트, 방화벽 중 어디 문제인지 가르기
 order: 2

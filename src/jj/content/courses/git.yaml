@@ -1,6 +1,5 @@
 topic: git
 title: Git
-color: orange
 image: ./images/git.svg
 summary: push가 거부될 때 오류 메시지를 읽고 원인에 맞게 대응하기
 order: 1

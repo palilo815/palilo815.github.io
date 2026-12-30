@@ -1,6 +1,5 @@
 topic: git
 title: Gerrit
-color: green
 image: ./images/gerrit.svg
 summary: 커밋을 리뷰로 올리고, 의견을 반영해 Submit하기까지
 order: 2

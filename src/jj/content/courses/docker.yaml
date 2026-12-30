@@ -1,6 +1,5 @@
 topic: ops
 title: Docker
-color: green
 image: ./images/docker.svg
 summary: 컨테이너가 안 뜰 때 상태와 종료 코드로 원인 좁히기
 order: 1

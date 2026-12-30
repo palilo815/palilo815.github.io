@@ -229,6 +229,15 @@ code {
   opacity: 0.4;
   cursor: default;
 }
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
 .icon-btn {
   width: 34px;
   height: 34px;
@@ -285,12 +294,7 @@ code {
   border-radius: 3px;
   position: relative;
   overflow: hidden;
-  background-color: var(--brand-belt, #f5f4ef);
-  background-image: repeating-linear-gradient(
-    45deg,
-    #1816150a 0 2px,
-    transparent 2px 4px
-  );
+  background: #181a20;
 }
 .brand-rank-bar {
   position: absolute;
@@ -298,35 +302,7 @@ code {
   top: 0;
   bottom: 0;
   width: 14px;
-  display: flex;
-  flex-direction: row-reverse;
-  justify-content: flex-start;
-  padding: 0 2px;
-  gap: 1px;
-  background: var(--brand-rank, #181a20);
-}
-.brand-rank-bar i {
-  width: 1.75px;
-  background: #fff;
-}
-[data-belt-stripes="0"] .brand-rank-bar i,
-[data-belt-stripes="1"] .brand-rank-bar i:nth-child(n + 2),
-[data-belt-stripes="2"] .brand-rank-bar i:nth-child(n + 3),
-[data-belt-stripes="3"] .brand-rank-bar i:nth-child(n + 4) {
-  display: none;
-}
-[data-belt="blue"] .brand-mark {
-  --brand-belt: #346dcc;
-}
-[data-belt="purple"] .brand-mark {
-  --brand-belt: #8152ba;
-}
-[data-belt="brown"] .brand-mark {
-  --brand-belt: #87563b;
-}
-[data-belt="black"] .brand-mark {
-  --brand-belt: #181a20;
-  --brand-rank: #c43138;
+  background: #c43138;
 }
 .topnav {
   display: flex;
@@ -987,13 +963,15 @@ code {
   border-color: var(--ink);
 }
 
+/* 색은 이동할 코스의 분야 색. 글자는 읽기 쉽게 본문색을 조금 섞는다 */
 .fnode-link {
+  --tone-ink: color-mix(in srgb, var(--tone) 60%, var(--ink));
   width: 210px;
   min-height: 52px;
-  padding: 8px 12px 8px 14px;
+  padding: 0 0 0 14px;
   gap: 10px;
   background: var(--surface);
-  border: 1.5px solid var(--accent);
+  border: 1.5px solid var(--tone);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
   color: var(--ink);
@@ -1006,16 +984,17 @@ code {
 .fnode-link.is-focus {
   box-shadow:
     var(--shadow-md),
-    0 0 0 1px var(--accent);
+    0 0 0 1px var(--tone);
 }
 .fnode-link-text {
   flex: 1;
   min-width: 0;
+  padding: 8px 0;
   display: flex;
   flex-direction: column;
 }
 .fnode-link .fnode-eyebrow {
-  color: var(--accent);
+  color: var(--tone-ink);
   text-transform: none;
   letter-spacing: 0.02em;
 }
@@ -1023,10 +1002,22 @@ code {
   font-size: 14px;
   font-weight: 700;
 }
-.fnode-link-icon {
+/* 누르면 바로 이동하는 화살표 칸 */
+.fnode-link-go {
+  align-self: stretch;
+  width: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 0 6px 6px 0;
   font-size: 16px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--tone-ink);
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+}
+.fnode-link-go:hover {
+  background: var(--tone-ink);
+  color: var(--surface);
 }
 
 .fnode-step {
@@ -1166,7 +1157,7 @@ code {
 }
 .lg-link {
   background: var(--surface);
-  border: 1.5px solid var(--accent);
+  border: 1.5px solid var(--tone);
 }
 .lg-step {
   background: linear-gradient(
@@ -1312,6 +1303,22 @@ code {
 }
 .drawer-body section {
   margin-top: 20px;
+}
+.dest-name,
+.dest-desc {
+  margin: 0;
+}
+.dest-name {
+  font-weight: 700;
+}
+.dest-desc {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.drawer-foot .btn-primary {
+  flex: 1;
+  justify-content: center;
 }
 .drawer-body h3 {
   font-size: 12px;

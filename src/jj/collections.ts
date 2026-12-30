@@ -1,12 +1,15 @@
 import { defineCollection } from "astro:content";
 import { file, glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { checkFlow } from "./lib/flow-rules";
 
 /** 분야: 코스 여러 개를 묶는다 */
 const topics = defineCollection({
   loader: file("src/jj/content/topics.yaml"),
   schema: z.object({
     title: z.string(),
+    /** 이 분야의 모든 코스에 쓰는 색 */
+    color: z.enum(["gray", "blue", "purple", "green", "orange", "red"]),
     summary: z.string().optional(),
     order: z.number().default(0),
   }),
@@ -44,7 +47,6 @@ const courses = defineCollection({
         /** topics.yaml의 분야 id */
         topic: z.string(),
         title: z.string(),
-        color: z.enum(["gray", "blue", "purple", "green", "orange", "red"]),
         /** 홈 카드 오른쪽의 정사각형 그림. YAML 파일 기준 상대 경로 (svg, png, jpg, webp) */
         image: image().optional(),
         summary: z.string().optional(),
@@ -91,6 +93,14 @@ const courses = defineCollection({
               });
           }
         });
+        // 플로우차트 규칙 (TBD 코스와, 위에서 이미 오류가 난 코스는 건너뛴다)
+        if (ctx.issues.length || !Object.keys(c.nodes).length) return;
+        for (const { path, message } of checkFlow(c.nodes, c.flow))
+          ctx.addIssue({
+            code: "custom",
+            path,
+            message: `${message} — 규칙: src/jj/FLOWCHART.md`,
+          });
       }),
 });
 

@@ -1,6 +1,12 @@
-import { Handle, Position, type NodeProps } from "@xyflow/react";
+import {
+  BaseEdge,
+  Handle,
+  Position,
+  type EdgeProps,
+  type NodeProps,
+} from "@xyflow/react";
 import { useStore } from "@nanostores/react";
-import type { FlowNode } from "../../lib/graph";
+import type { FlowEdge, FlowNode } from "../../lib/graph";
 import { stepKey } from "../../lib/course";
 import { $progress } from "../../lib/stores";
 import { useCourse } from "./CourseContext";
@@ -47,23 +53,29 @@ export function StepNode({ data }: NodeProps<FlowNode>) {
   );
 }
 
-/** 다른 코스로 가는 링크 노드 — 진짜 <a>라서 가운데 클릭/Ctrl+클릭으로 새 탭도 된다 */
+/** 다른 코스로 가는 노드 — 누르면 설명, 오른쪽 화살표(진짜 <a>)를 누르면 그 코스로 이동 */
 export function LinkNode({ data }: NodeProps<FlowNode>) {
+  const go = `${data.toTitle} 코스로 이동`;
   return (
-    <a
-      className={`fnode fnode-link${stateCls(data)}`}
-      href={data.href}
-      title={`${data.toTitle} 코스로 이동`}
+    <div
+      className={`fnode fnode-link tone-${data.toColor}${stateCls(data)}`}
+      title="클릭해서 설명 보기"
     >
       <Handles />
       <span className="fnode-link-text">
         <span className="fnode-eyebrow">{data.toTitle}</span>
         <span className="fnode-label">{data.label}</span>
       </span>
-      <span className="fnode-link-icon" aria-hidden="true">
+      <a
+        className="fnode-link-go"
+        href={data.href}
+        title={go}
+        aria-label={go}
+        onClick={e => e.stopPropagation()}
+      >
         ↗
-      </span>
-    </a>
+      </a>
+    </div>
   );
 }
 
@@ -97,3 +109,10 @@ export const nodeTypes = {
   condition: ConditionNode,
   ref: RefNode,
 };
+
+/** 경로는 lib/route.ts가 미리 계산해 둔다 */
+export function RoutedEdge({ id, data, markerEnd }: EdgeProps<FlowEdge>) {
+  return <BaseEdge id={id} path={data!.path} markerEnd={markerEnd} />;
+}
+
+export const edgeTypes = { routed: RoutedEdge };

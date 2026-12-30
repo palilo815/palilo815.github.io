@@ -1,6 +1,5 @@
 topic: git
 title: GitHub
-color: gray
 image: ./images/github.svg
 summary: PR이 머지되지 않을 때 막는 이유를 찾아 하나씩 풀기
 order: 3

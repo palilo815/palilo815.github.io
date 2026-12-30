@@ -3,7 +3,6 @@ import type { Course } from "../lib/types";
 import { stepsOf } from "../lib/course";
 import { BLOG_URL, url } from "../lib/url";
 import { THEMES } from "../lib/themes";
-import { STRIPE_COUNTS } from "../lib/belt";
 
 interface Props {
   courses: Course[];
@@ -31,9 +30,7 @@ const index = courses.flatMap(c =>
   >
   <a href={url()} class="brand">
     <span class="brand-mark" aria-hidden="true">
-      <span class="brand-rank-bar">
-        {STRIPE_COUNTS.slice(1).map(() => <i />)}
-      </span>
+      <span class="brand-rank-bar"></span>
     </span>
     JJ Flow
   </a>

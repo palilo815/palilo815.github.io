@@ -6,9 +6,12 @@ export type NodeDef = {
   label: string;
   /** link: 원본 값 ("코스[/할일]") */
   to?: string;
-  /** link: 빌드 때 채움 — 이동할 주소와 대상 코스 제목 */
+  /** link: 빌드 때 채움 — 이동할 주소와, 상세 패널에 보여줄 대상 코스·할 일 */
   href?: string;
   toTitle?: string;
+  toColor?: Tone;
+  toSummary?: string;
+  toStep?: { label: string; desc?: string };
   desc?: string;
   commands?: string[];
   points?: string[];
@@ -34,6 +37,7 @@ export type Course = {
   /** 분야 id */
   topic: string;
   title: string;
+  /** 분야의 색 (빌드 때 채움) */
   color: Tone;
   /** 홈 카드 그림의 주소 (빌드 때 채움) */
   image?: string;
@@ -49,6 +53,8 @@ export type Course = {
 export type Topic = {
   id: string;
   title: string;
+  /** 이 분야의 모든 코스에 쓰는 색 */
+  color: Tone;
   summary?: string;
   order: number;
   courses: Course[];

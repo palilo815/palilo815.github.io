@@ -1,6 +1,5 @@
 ---
 import Base from "../../jj/layouts/Base.astro";
-import BeltSettings from "../../jj/components/BeltSettings.astro";
 import { loadTopics } from "../../jj/lib/data";
 import { isTbd, stepKeysOf } from "../../jj/lib/course";
 import { url } from "../../jj/lib/url";
@@ -21,7 +20,6 @@ const total = allKeys.length;
           코스는 인터랙티브 플로우차트예요. 지금 상황과 조건에 따라 무엇을 해야
           하는지 정리합니다.
         </p>
-        <BeltSettings />
       </div>
 
       <div class="overall" aria-label="전체 진행도">

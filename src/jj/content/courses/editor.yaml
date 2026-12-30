@@ -1,6 +1,5 @@
 topic: dev
 title: 에디터 & 도구
-color: purple
 image: ./images/editor.svg
 summary: VS Code에 설정 동기화, 확장, 저장 시 포맷까지 갖추기
 order: 2

@@ -7,12 +7,6 @@ import Sidebar from "../components/Sidebar.astro";
 import { loadTopics } from "../lib/data";
 import { url } from "../lib/url";
 import { THEMES, THEME_KEY } from "../lib/themes";
-import {
-  BELT_COLORS,
-  BELT_KEY,
-  DEFAULT_BELT,
-  STRIPE_COUNTS,
-} from "../lib/belt";
 
 interface Props {
   title?: string;
@@ -31,12 +25,7 @@ const fullTitle = title ? `${title} · JJ Flow` : "JJ Flow";
 ---
 
 <!doctype html>
-<html
-  lang="ko"
-  data-pagefind-ignore="all"
-  data-belt={DEFAULT_BELT.color}
-  data-belt-stripes={DEFAULT_BELT.stripes}
->
+<html lang="ko" data-pagefind-ignore="all">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -44,21 +33,6 @@ const fullTitle = title ? `${title} · JJ Flow` : "JJ Flow";
     <meta name="robots" content="noindex,nofollow" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={`${url()}favicon.svg`} />
-    <script is:inline define:vars={{ BELT_COLORS, BELT_KEY, STRIPE_COUNTS }}>
-      try {
-        const savedBelt = JSON.parse(localStorage.getItem(BELT_KEY));
-        if (
-          savedBelt &&
-          Object.hasOwn(BELT_COLORS, savedBelt.color) &&
-          STRIPE_COUNTS.includes(savedBelt.stripes)
-        ) {
-          document.documentElement.dataset.belt = savedBelt.color;
-          document.documentElement.dataset.beltStripes = savedBelt.stripes;
-        }
-      } catch {
-        // Keep the default belt if the stored selection is unreadable.
-      }
-    </script>
     <script is:inline define:vars={{ themeModes, THEME_KEY }}>
       // 화면이 그려지기 전에 테마를 정해서 깜빡임을 막는다. (Header의 테마 메뉴와 같은 규칙)
       var v = localStorage.getItem(THEME_KEY);

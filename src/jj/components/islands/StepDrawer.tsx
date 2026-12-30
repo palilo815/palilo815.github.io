@@ -32,10 +32,18 @@ function youtubeEmbed(url: string): string | null {
   }
 }
 
-/** 할 일 상세 패널 아일랜드 (client:only="react"). 플로우차트·목록·검색 어디서 열어도 $activeStep 로 연결된다. */
+/** 할 일·다른 코스 상세 패널 아일랜드 (client:only="react"). 플로우차트·목록·검색 어디서 열어도 $activeStep 로 연결된다. */
 export default function StepDrawerIsland({ course }: { course: Course }) {
   const stepId = useStore($activeStep);
   if (!stepId) return null;
+  if (course.nodes[stepId]?.type === "link")
+    return (
+      <LinkDrawer
+        course={course}
+        linkId={stepId}
+        onClose={() => $activeStep.set(null)}
+      />
+    );
   return (
     <StepDrawer
       course={course}
@@ -43,6 +51,82 @@ export default function StepDrawerIsland({ course }: { course: Course }) {
       onClose={() => $activeStep.set(null)}
       onNavigate={id => $activeStep.set(id)}
     />
+  );
+}
+
+/** 이 노드로 들어오는 화살표의 조건 */
+const whensInto = (course: Course, id: string) =>
+  course.flow.flatMap(([, to, when]) => (to === id && when ? [when] : []));
+
+function WhenChips({ title, whens }: { title: string; whens: string[] }) {
+  if (!whens.length) return null;
+  return (
+    <section>
+      <h3>{title}</h3>
+      <ul className="chips">
+        {whens.map(w => (
+          <li key={w} className="chip chip-cond">
+            {w}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** 다른 코스 설명. 내용은 이동할 코스와 할 일에서 가져온다 (lib/data.ts) */
+function LinkDrawer({
+  course,
+  linkId,
+  onClose,
+}: {
+  course: Course;
+  linkId: string;
+  onClose: () => void;
+}) {
+  const n = course.nodes[linkId];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <aside className="drawer" aria-label={n.label}>
+      <header className="drawer-head">
+        <div className="drawer-eyebrow">
+          <span className={`tone-dot tone-${n.toColor}`} />
+          다른 코스
+        </div>
+        <button className="icon-btn" onClick={onClose} aria-label="닫기">
+          ✕
+        </button>
+      </header>
+
+      <div className="drawer-body">
+        <h2 className="drawer-title">{n.label}</h2>
+        <WhenChips title="언제 가나" whens={whensInto(course, linkId)} />
+        <section>
+          <h3>이동할 코스</h3>
+          <p className="dest-name">{n.toTitle}</p>
+          {n.toSummary && <p className="dest-desc">{n.toSummary}</p>}
+        </section>
+        {n.toStep && (
+          <section>
+            <h3>거기서 할 일</h3>
+            <p className="dest-name">{n.toStep.label}</p>
+            {n.toStep.desc && <p className="dest-desc">{n.toStep.desc}</p>}
+          </section>
+        )}
+      </div>
+
+      <footer className="drawer-foot">
+        <a className="btn btn-primary" href={n.href}>
+          {n.toTitle} 코스로 이동 ↗
+        </a>
+      </footer>
+    </aside>
   );
 }
 
@@ -99,9 +183,7 @@ function StepDrawer({ course, stepId, onClose, onNavigate }: Props) {
   const embed = step.node.video ? youtubeEmbed(step.node.video) : null;
 
   // 이 단계로 이어지는 조건 / 이 단계 다음
-  const incoming = course.flow
-    .filter(([, to, when]) => to === stepId && when)
-    .map(([, , w]) => w!);
+  const incoming = whensInto(course, stepId);
   const outgoing = course.flow
     .filter(([from]) => from === stepId)
     .map(([, to, when]) => ({
@@ -142,18 +224,7 @@ function StepDrawer({ course, stepId, onClose, onNavigate }: Props) {
           ))}
         </div>
 
-        {incoming.length > 0 && (
-          <section>
-            <h3>언제 하나</h3>
-            <ul className="chips">
-              {incoming.map(w => (
-                <li key={w} className="chip chip-cond">
-                  {w}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <WhenChips title="언제 하나" whens={incoming} />
 
         {step.node.desc && <p className="drawer-desc">{step.node.desc}</p>}
 

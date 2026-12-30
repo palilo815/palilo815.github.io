@@ -1,6 +1,5 @@
 topic: dev
 title: 개발 환경
-color: blue
 image: ./images/setup.svg
 summary: 새 컴퓨터에 패키지 매니저를 깔고, Git과 SSH 키까지 준비하기
 order: 1

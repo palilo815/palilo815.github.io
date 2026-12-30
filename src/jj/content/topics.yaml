@@ -1,15 +1,19 @@
 # 분야 목록. 코스 여러 개를 묶는다. courses/<코스>.yaml의 topic에 여기 id를 적는다.
+# color는 이 분야의 모든 코스에 쓰인다 (gray, blue, purple, green, orange, red). 분야끼리 겹치지 않게 고른다.
 - id: dev
   title: 개발 준비
+  color: blue
   summary: 컴퓨터와 도구를 내 손에 맞게 갖추기
   order: 1
 
 - id: git
   title: Git
+  color: green
   summary: 버전 관리와 코드 리뷰
   order: 2
 
 - id: ops
   title: 서버 & 운영
+  color: red
   summary: 띄우고, 막히면 원인 찾기
   order: 3
