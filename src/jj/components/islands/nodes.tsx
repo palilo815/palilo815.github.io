@@ -40,13 +40,13 @@ export function StepNode({ data }: NodeProps<FlowNode>) {
   const s = status[stepKey(courseId, data.stepId!)] ?? 0;
   return (
     <div
-      className={`fnode fnode-step belt-weave${stateCls(data)}`}
+      className={`fnode fnode-step belt-weave tone-${color}${stateCls(data)}`}
       title="클릭해서 상세 보기"
     >
       <Handles />
       <span className="fnode-num">{data.num}</span>
       <span className="fnode-label">{data.label}</span>
-      <span className={`belt-bar tone-${color}`}>
+      <span className="belt-bar">
         <Tape status={s} size="sm" />
       </span>
     </div>
