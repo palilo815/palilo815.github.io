@@ -1,5 +1,6 @@
 ---
 // 테마 선택 버튼과 메뉴. 블로그와 /jj가 같이 쓴다. 동작은 theme-picker.ts의 bindThemePicker()가 붙인다.
+import IconPalette from "@/assets/icons/IconPalette.svg";
 import { THEMES, type Theme } from "./themes";
 
 type Props = {
@@ -35,7 +36,7 @@ const nameOf = (t: Theme) =>
     aria-label={labels.select}
     title={labels.select}
   >
-    <span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+    <IconPalette aria-hidden="true" />
   </button>
   <div class="theme-menu" role="menu" aria-label={labels.select} hidden>
     <button
@@ -85,14 +86,13 @@ const nameOf = (t: Theme) =>
     position: relative;
   }
   .theme-btn {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
-    border-radius: 6px;
   }
   .theme-btn:hover {
-    background: var(--surface-2);
+    color: var(--accent);
   }
   .swatch {
     display: inline-flex;

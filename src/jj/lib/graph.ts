@@ -5,7 +5,7 @@ import { stepsOf } from "./course";
 import { findBackLinks } from "./flow-rules";
 import { route } from "./route";
 
-export type FlowNodeData = {
+type FlowNodeData = {
   label: string;
   num?: number;
   stepId?: string;

@@ -7,7 +7,7 @@ import { url } from "./url";
 const parseTo = (to: string) =>
   to.split("/") as [course: string, step?: string, ...rest: string[]];
 
-export async function loadCourses(): Promise<Course[]> {
+async function loadCourses(): Promise<Course[]> {
   const entries = await getCollection("jjCourses");
   const byId = new Map(entries.map(c => [c.id, c]));
 

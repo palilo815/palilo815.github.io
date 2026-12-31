@@ -10,7 +10,7 @@
   --font-app: var(--font-google-sans-code);
 }
 
-/* Colours come from the current theme: the defaults below, or src/themes/themes.css */
+/* Colours come from the current theme: see src/themes/themes.css */
 :root,
 [data-theme] {
   --background: var(--surface);
@@ -19,31 +19,4 @@
   --muted: var(--surface-2);
   --muted-foreground: var(--ink-3);
   --border: var(--seam);
-}
-
-/* Default light theme values */
-:root,
-[data-theme="light"] {
-  --surface: #fdfdfd;
-  --surface-2: #e6e6e6;
-  --ink: #282728;
-  --ink-2: #4b4a4b;
-  --ink-3: #6b7280;
-  --seam: #ece9e9;
-  --seam-strong: #c9c5c5;
-  --accent: #006cac;
-  --accent-ink: #ffffff;
-}
-
-/* Default dark theme values */
-[data-theme="dark"] {
-  --surface: #212737;
-  --surface-2: #343f60;
-  --ink: #eaedf3;
-  --ink-2: #ced5e1;
-  --ink-3: #afb9ca;
-  --seam: #ab4b08;
-  --seam-strong: #56638a;
-  --accent: #ff6b01;
-  --accent-ink: #ffffff;
 }

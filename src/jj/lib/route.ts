@@ -3,8 +3,8 @@
 //  - 상관없는 선은 높이(레인)를 나누고, 레인이 많으면 줄 사이를 그만큼 벌린다.
 //  - 어쩔 수 없이 교차하면 가로선이 반원으로 뛰어넘는다.
 
-export type Box = { id: string; x: number; y: number; w: number; h: number };
-export type RouteEdge = {
+type Box = { id: string; x: number; y: number; w: number; h: number };
+type RouteEdge = {
   id: string;
   source: string;
   target: string;

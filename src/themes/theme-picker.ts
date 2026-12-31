@@ -21,7 +21,7 @@ const saved = () => {
 };
 
 /** 저장된 테마를 화면과 메뉴에 반영한다 */
-export function applyTheme() {
+function applyTheme() {
   const choice = saved();
   const id = choice === SYSTEM ? (osDark.matches ? "dark" : "light") : choice;
   const root = document.documentElement;

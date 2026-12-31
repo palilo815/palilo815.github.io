@@ -24,7 +24,7 @@ function Handles() {
 const stateCls = (d: FlowNode["data"]) =>
   `${d.dim ? " is-dim" : ""}${d.focus ? " is-focus" : ""}`;
 
-export function StateNode({ data }: NodeProps<FlowNode>) {
+function StateNode({ data }: NodeProps<FlowNode>) {
   return (
     <div className={`fnode fnode-state${stateCls(data)}`}>
       <Handles />
@@ -34,7 +34,7 @@ export function StateNode({ data }: NodeProps<FlowNode>) {
   );
 }
 
-export function StepNode({ data }: NodeProps<FlowNode>) {
+function StepNode({ data }: NodeProps<FlowNode>) {
   const { courseId, color } = useCourse();
   const { status } = useStore($progress);
   const s = status[stepKey(courseId, data.stepId!)] ?? 0;
@@ -54,7 +54,7 @@ export function StepNode({ data }: NodeProps<FlowNode>) {
 }
 
 /** 다른 코스로 가는 노드 — 누르면 설명, 오른쪽 화살표(진짜 <a>)를 누르면 그 코스로 이동 */
-export function LinkNode({ data }: NodeProps<FlowNode>) {
+function LinkNode({ data }: NodeProps<FlowNode>) {
   const go = `${data.toTitle} 코스로 이동`;
   return (
     <div
@@ -79,7 +79,7 @@ export function LinkNode({ data }: NodeProps<FlowNode>) {
   );
 }
 
-export function ConditionNode({ data }: NodeProps<FlowNode>) {
+function ConditionNode({ data }: NodeProps<FlowNode>) {
   return (
     <div className={`fnode fnode-condition${stateCls(data)}`}>
       <Handles />
@@ -89,7 +89,7 @@ export function ConditionNode({ data }: NodeProps<FlowNode>) {
 }
 
 /** 순환 연결을 끊어 표시하는 참조 노드 — 클릭하면 원래 노드로 이동 */
-export function RefNode({ data }: NodeProps<FlowNode>) {
+function RefNode({ data }: NodeProps<FlowNode>) {
   return (
     <div
       className={`fnode fnode-ref${stateCls(data)}`}
@@ -111,7 +111,7 @@ export const nodeTypes = {
 };
 
 /** 경로는 lib/route.ts가 미리 계산해 둔다 */
-export function RoutedEdge({ id, data, markerEnd }: EdgeProps<FlowEdge>) {
+function RoutedEdge({ id, data, markerEnd }: EdgeProps<FlowEdge>) {
   return <BaseEdge id={id} path={data!.path} markerEnd={markerEnd} />;
 }
 

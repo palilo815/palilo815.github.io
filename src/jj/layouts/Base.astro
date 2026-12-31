@@ -1,4 +1,5 @@
 ---
+import { Font } from "astro:assets";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "../styles/global.css";
 import "@/themes/themes.css";
@@ -32,15 +33,14 @@ const fullTitle = title ? `${title} · JJ Flow` : "JJ Flow";
     <meta name="robots" content="noindex,nofollow" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={`${url()}favicon.svg`} />
+    <Font cssVariable="--font-google-sans-code" />
     <ThemeInit />
   </head>
   <body>
-    <div class="app">
-      <Header courses={courses} />
-      <div class="app-body">
-        <Sidebar topics={topics} current={current} />
-        <main class="main"><slot /></main>
-      </div>
+    <Header courses={courses} />
+    <div class="app-body">
+      <Sidebar topics={topics} current={current} />
+      <main class="main"><slot /></main>
     </div>
     <script>
       import { bindProgress } from "../lib/progress-dom";

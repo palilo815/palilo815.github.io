@@ -7,12 +7,10 @@ export interface UIStrings {
     search: string;
   };
   post: {
-    publishedAt: string;
     updatedAt: string;
     sharePostIntro: string;
     sharePostOn: string;
     sharePostViaEmail: string;
-    tagLabel: string;
     backToTop: string;
     /** Optional until v8, so older locale files still type-check. */
     tableOfContents?: string;
@@ -58,8 +56,6 @@ export interface UIStrings {
     openMenu: string;
     closeMenu: string;
     toggleTheme: string;
-    searchPlaceholder: string;
-    noResults: string;
     goToPreviousPage: string;
     goToNextPage: string;
   };

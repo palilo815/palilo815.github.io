@@ -1,5 +1,5 @@
 /* ── 테마 ─────────────────────────────────────────────────
-   블로그와 /jj가 같이 쓴다. 기본 라이트/다크는 각각 src/styles/theme.css와 src/jj/styles/global.css에 있다.
+   블로그와 /jj가 같이 쓴다. 기본 라이트/다크에서 /jj에만 필요한 색은 src/jj/styles/global.css에 있다.
    <html data-theme="…" data-mode="light|dark"> 로 적용된다.
    data-mode 블록은 그림자 같은 공통값, 테마 블록은 색만 정한다.
    테마 블록은 테마 선택 메뉴의 미리보기 견본(span[data-theme])에도 그대로 쓰인다. */
@@ -20,6 +20,33 @@
   color-scheme: dark;
 }
 
+/* 기본 라이트 */
+:root,
+[data-theme="light"] {
+  --surface: #fdfdfd;
+  --surface-2: #e6e6e6;
+  --ink: #282728;
+  --ink-2: #4b4a4b;
+  --ink-3: #6b7280;
+  --seam: #ece9e9;
+  --seam-strong: #c9c5c5;
+  --accent: #006cac;
+  --accent-ink: #ffffff;
+}
+
+/* 기본 다크 */
+[data-theme="dark"] {
+  --surface: #212737;
+  --surface-2: #343f60;
+  --ink: #eaedf3;
+  --ink-2: #ced5e1;
+  --ink-3: #afb9ca;
+  --seam: #ab4b08;
+  --seam-strong: #56638a;
+  --accent: #ff6b01;
+  --accent-ink: #ffffff;
+}
+
 /* GitHub Light — Primer */
 [data-theme="github-light"] {
   --ground: #f6f8fa;
@@ -35,7 +62,6 @@
   --accent-soft: #ddf4ff;
   --accent-ink: #ffffff;
   --danger: #d1242f;
-  --danger-soft: #ffebe9;
   --flow-canvas: #f0f3f6;
   --flow-dot: #d1d9e0;
   --edge: #818b98;
@@ -63,7 +89,6 @@
   --accent-soft: #e0e9e6;
   --accent-ink: #fdf6e3;
   --danger: #c22a27;
-  --danger-soft: #f8e1d5;
   --flow-canvas: #f4edd9;
   --flow-dot: #ddd5bf;
   --edge: #93a1a1;
@@ -91,7 +116,6 @@
   --accent-soft: #e6dcf8;
   --accent-ink: #eff1f5;
   --danger: #d20f39;
-  --danger-soft: #f5dbe1;
   --flow-canvas: #e9ecf1;
   --flow-dot: #ccd0da;
   --edge: #8c8fa1;
@@ -119,7 +143,6 @@
   --accent-soft: #dfe3cc;
   --accent-ink: #fbf1c7;
   --danger: #9d0006;
-  --danger-soft: #f5dbc4;
   --flow-canvas: #f5e9c1;
   --flow-dot: #d5c4a1;
   --edge: #928374;
@@ -147,7 +170,6 @@
   --accent-soft: #112a4a;
   --accent-ink: #010409;
   --danger: #f85149;
-  --danger-soft: #3c1618;
   --flow-canvas: #0a0e14;
   --flow-dot: #21262d;
   --edge: #656c76;
@@ -179,7 +201,6 @@
   --accent-soft: #2f2840;
   --accent-ink: #1e1e2e;
   --danger: #f38ba8;
-  --danger-soft: #3b2230;
   --flow-canvas: #161622;
   --flow-dot: #313244;
   --edge: #7f849c;
@@ -211,7 +232,6 @@
   --accent-soft: #3d3420;
   --accent-ink: #282828;
   --danger: #fc6450;
-  --danger-soft: #3f1f1b;
   --flow-canvas: #202324;
   --flow-dot: #3c3836;
   --edge: #7c6f64;
@@ -243,7 +263,6 @@
   --accent-soft: #08384f;
   --accent-ink: #002b36;
   --danger: #f26a62;
-  --danger-soft: #3a1a1a;
   --flow-canvas: #00262f;
   --flow-dot: #0b3d4a;
   --edge: #586e75;

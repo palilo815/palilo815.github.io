@@ -4,7 +4,7 @@ import type { FlowLink, NodeDef } from "./types";
 type RuleNode = Partial<NodeDef> & Pick<NodeDef, "type">;
 type Issue = { path: (string | number)[]; message: string };
 
-export const LIMITS = {
+const LIMITS = {
   state: [2, 4],
   step: [5, 10],
   link: [1, 8],

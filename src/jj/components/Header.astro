@@ -21,39 +21,41 @@ const index = courses.flatMap(c =>
 ---
 
 <header class="topbar">
-  <button class="icon-btn menu-btn" data-menu-toggle aria-label="메뉴"
-    >☰</button
-  >
-  <a href={url()} class="brand">
-    <span class="brand-mark" aria-hidden="true">
-      <span class="brand-rank-bar"></span>
-    </span>
-    JJ Flow
-  </a>
-  <nav class="topnav">
-    <a href={url()}>코스</a>
-    <a href={BLOG_URL}>블로그 ↗</a>
-  </nav>
-  <div class="topbar-right">
-    <div class="search" data-search>
-      <input placeholder="검색" aria-label="검색" autocomplete="off" />
-      <ul class="search-results" hidden></ul>
-      <script
-        type="application/json"
-        set:html={JSON.stringify(index).replaceAll("<", "\\u003c")}
+  <div class="topbar-inner">
+    <button class="icon-btn menu-btn" data-menu-toggle aria-label="메뉴"
+      >☰</button
+    >
+    <a href={url()} class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <span class="brand-rank-bar"></span>
+      </span>
+      JJ Flow
+    </a>
+    <nav class="topnav">
+      <a href={url()}>코스</a>
+      <a href={BLOG_URL}>블로그 ↗</a>
+    </nav>
+    <div class="topbar-right">
+      <div class="search" data-search>
+        <input placeholder="검색" aria-label="검색" autocomplete="off" />
+        <ul class="search-results" hidden></ul>
+        <script
+          type="application/json"
+          set:html={JSON.stringify(index).replaceAll("<", "\\u003c")}
+        />
+      </div>
+      <ThemePicker
+        labels={{
+          select: "테마 선택",
+          system: "시스템 설정",
+          systemHint: "OS에 따라 기본 라이트 / 다크",
+          light: "라이트",
+          dark: "다크",
+          defaultLight: "기본 라이트",
+          defaultDark: "기본 다크",
+        }}
       />
     </div>
-    <ThemePicker
-      labels={{
-        select: "테마 선택",
-        system: "시스템 설정",
-        systemHint: "OS에 따라 기본 라이트 / 다크",
-        light: "라이트",
-        dark: "다크",
-        defaultLight: "기본 라이트",
-        defaultDark: "기본 다크",
-      }}
-    />
   </div>
 </header>
 
