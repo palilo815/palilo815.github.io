@@ -10,25 +10,40 @@
   --font-app: var(--font-google-sans-code);
 }
 
-/* Light theme values */
+/* Colours come from the current theme: the defaults below, or src/themes/themes.css */
 :root,
-[data-theme="light"] {
-  --background: #fdfdfd;
-  --foreground: #282728;
-  --accent: #006cac;
-  --accent-foreground: #ffffff;
-  --muted: #e6e6e6;
-  --muted-foreground: #6b7280;
-  --border: #ece9e9;
+[data-theme] {
+  --background: var(--surface);
+  --foreground: var(--ink);
+  --accent-foreground: var(--accent-ink);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--ink-3);
+  --border: var(--seam);
 }
 
-/* Dark theme values */
+/* Default light theme values */
+:root,
+[data-theme="light"] {
+  --surface: #fdfdfd;
+  --surface-2: #e6e6e6;
+  --ink: #282728;
+  --ink-2: #4b4a4b;
+  --ink-3: #6b7280;
+  --seam: #ece9e9;
+  --seam-strong: #c9c5c5;
+  --accent: #006cac;
+  --accent-ink: #ffffff;
+}
+
+/* Default dark theme values */
 [data-theme="dark"] {
-  --background: #212737;
-  --foreground: #eaedf3;
+  --surface: #212737;
+  --surface-2: #343f60;
+  --ink: #eaedf3;
+  --ink-2: #ced5e1;
+  --ink-3: #afb9ca;
+  --seam: #ab4b08;
+  --seam-strong: #56638a;
   --accent: #ff6b01;
-  --accent-foreground: #ffffff;
-  --muted: #343f60;
-  --muted-foreground: #afb9ca;
-  --border: #ab4b08;
+  --accent-ink: #ffffff;
 }

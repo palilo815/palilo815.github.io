@@ -4,10 +4,10 @@ export default defineAstroPaperConfig({
   site: {
     url: "https://palilo815.github.io/",
     title: "palilo's",
-    description: "이것저것",
+    description: "Bits and pieces",
     author: "palilo's",
     profile: "https://github.com/palilo815",
-    lang: "ko",
+    lang: "en",
     timezone: "Asia/Seoul",
   },
   socials: [
@@ -26,6 +26,6 @@ export default defineAstroPaperConfig({
       url: "https://atcoder.jp/users/palilo",
       linkTitle: "AtCoder",
     },
-    { name: "mail", url: "mailto:palilo@protonmail.com", linkTitle: "이메일" },
+    { name: "mail", url: "mailto:palilo@protonmail.com", linkTitle: "Email" },
   ],
 });

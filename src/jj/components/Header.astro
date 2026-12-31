@@ -2,16 +2,12 @@
 import type { Course } from "../lib/types";
 import { stepsOf } from "../lib/course";
 import { BLOG_URL, url } from "../lib/url";
-import { THEMES } from "../lib/themes";
+import ThemePicker from "@/themes/ThemePicker.astro";
 
 interface Props {
   courses: Course[];
 }
 const { courses } = Astro.props;
-const groups = [
-  { label: "라이트", items: THEMES.filter(t => t.mode === "light") },
-  { label: "다크", items: THEMES.filter(t => t.mode === "dark") },
-];
 
 // 검색용 색인 (빌드 시 생성되어 페이지에 JSON으로 들어감)
 const index = courses.flatMap(c =>
@@ -47,126 +43,24 @@ const index = courses.flatMap(c =>
         set:html={JSON.stringify(index).replaceAll("<", "\\u003c")}
       />
     </div>
-    <div class="theme-picker" data-theme-picker>
-      <button
-        class="icon-btn theme-btn"
-        aria-haspopup="true"
-        aria-expanded="false"
-        aria-label="테마 선택"
-        title="테마 선택"
-      >
-        <span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span>
-      </button>
-      <div class="theme-menu" role="menu" aria-label="테마" hidden>
-        <button
-          class="theme-item"
-          role="menuitemradio"
-          aria-checked="false"
-          data-value="system"
-        >
-          <span class="swatch swatch-system" aria-hidden="true"
-            ><span data-theme="light"><i></i><i></i><i></i></span><span
-              data-theme="dark"><i></i><i></i><i></i></span
-            ></span
-          >
-          <span class="theme-name"
-            >시스템 설정<small>OS에 따라 기본 라이트 / 다크</small></span
-          >
-        </button>
-        {
-          groups.map(g => (
-            <>
-              <p class="theme-group">{g.label}</p>
-              {g.items.map(t => (
-                <button
-                  class="theme-item"
-                  role="menuitemradio"
-                  aria-checked="false"
-                  data-value={t.id}
-                >
-                  <span class="swatch" data-theme={t.id} aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  <span class="theme-name">{t.name}</span>
-                </button>
-              ))}
-            </>
-          ))
-        }
-      </div>
-    </div>
+    <ThemePicker
+      labels={{
+        select: "테마 선택",
+        system: "시스템 설정",
+        systemHint: "OS에 따라 기본 라이트 / 다크",
+        light: "라이트",
+        dark: "다크",
+        defaultLight: "기본 라이트",
+        defaultDark: "기본 다크",
+      }}
+    />
   </div>
 </header>
 
 <script>
-  import { THEMES, THEME_KEY, SYSTEM } from "../lib/themes";
+  import { bindThemePicker } from "@/themes/theme-picker";
 
-  // 테마 선택
-  const picker = document.querySelector<HTMLElement>("[data-theme-picker]")!;
-  const toggle = picker.querySelector<HTMLButtonElement>(".theme-btn")!;
-  const menu = picker.querySelector<HTMLElement>(".theme-menu")!;
-  const themeItems = [
-    ...menu.querySelectorAll<HTMLButtonElement>(".theme-item"),
-  ];
-  const modeOf = new Map(THEMES.map(t => [t.id, t.mode]));
-  const osDark = matchMedia("(prefers-color-scheme: dark)");
-  const saved = () => {
-    const v = localStorage.getItem(THEME_KEY);
-    return v && modeOf.has(v) ? v : SYSTEM;
-  };
-  const apply = () => {
-    const choice = saved();
-    const id = choice === SYSTEM ? (osDark.matches ? "dark" : "light") : choice;
-    document.documentElement.dataset.theme = id;
-    document.documentElement.dataset.mode = modeOf.get(id);
-    for (const it of themeItems)
-      it.setAttribute("aria-checked", String(it.dataset.value === choice));
-  };
-  const open = (show: boolean) => {
-    menu.hidden = !show;
-    toggle.setAttribute("aria-expanded", String(show));
-    if (show)
-      (
-        themeItems.find(it => it.getAttribute("aria-checked") === "true") ??
-        themeItems[0]
-      ).focus();
-  };
-  apply();
-  osDark.addEventListener("change", apply);
-  addEventListener("storage", e => e.key === THEME_KEY && apply()); // 다른 탭에서 바꾼 경우
-  toggle.addEventListener("click", () => open(menu.hidden !== false));
-  for (const it of themeItems) {
-    it.addEventListener("click", () => {
-      const v = it.dataset.value!;
-      if (v === SYSTEM) localStorage.removeItem(THEME_KEY);
-      else localStorage.setItem(THEME_KEY, v);
-      apply();
-      open(false);
-      toggle.focus();
-    });
-  }
-  menu.addEventListener("keydown", e => {
-    const i = themeItems.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      themeItems[
-        (i + (e.key === "ArrowDown" ? 1 : -1) + themeItems.length) %
-          themeItems.length
-      ].focus();
-    } else if (e.key === "Home" || e.key === "End") {
-      e.preventDefault();
-      themeItems[e.key === "Home" ? 0 : themeItems.length - 1].focus();
-    } else if (e.key === "Escape") {
-      open(false);
-      toggle.focus();
-    } else if (e.key === "Tab") open(false);
-  });
-  document.addEventListener(
-    "click",
-    e => !picker.contains(e.target as Node) && !menu.hidden && open(false)
-  );
+  bindThemePicker();
 
   // 모바일 사이드바
   document

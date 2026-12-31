@@ -63,6 +63,14 @@ export interface UIStrings {
     goToPreviousPage: string;
     goToNextPage: string;
   };
+  theme: {
+    system: string;
+    systemHint: string;
+    light: string;
+    dark: string;
+    defaultLight: string;
+    defaultDark: string;
+  };
   notFound: {
     title: string;
     message: string;

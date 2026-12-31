@@ -1,12 +1,12 @@
 ---
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "../styles/global.css";
-import "../styles/themes.css";
+import "@/themes/themes.css";
+import ThemeInit from "@/themes/ThemeInit.astro";
 import Header from "../components/Header.astro";
 import Sidebar from "../components/Sidebar.astro";
 import { loadTopics } from "../lib/data";
 import { url } from "../lib/url";
-import { THEMES, THEME_KEY } from "../lib/themes";
 
 interface Props {
   title?: string;
@@ -20,7 +20,6 @@ const {
 } = Astro.props;
 const topics = await loadTopics();
 const courses = topics.flatMap(t => t.courses);
-const themeModes = Object.fromEntries(THEMES.map(t => [t.id, t.mode]));
 const fullTitle = title ? `${title} · JJ Flow` : "JJ Flow";
 ---
 
@@ -33,17 +32,7 @@ const fullTitle = title ? `${title} · JJ Flow` : "JJ Flow";
     <meta name="robots" content="noindex,nofollow" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={`${url()}favicon.svg`} />
-    <script is:inline define:vars={{ themeModes, THEME_KEY }}>
-      // 화면이 그려지기 전에 테마를 정해서 깜빡임을 막는다. (Header의 테마 메뉴와 같은 규칙)
-      var v = localStorage.getItem(THEME_KEY);
-      var id = themeModes[v]
-        ? v
-        : matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light";
-      document.documentElement.dataset.theme = id;
-      document.documentElement.dataset.mode = themeModes[id];
-    </script>
+    <ThemeInit />
   </head>
   <body>
     <div class="app">

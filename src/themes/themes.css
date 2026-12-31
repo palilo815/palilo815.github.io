@@ -1,5 +1,5 @@
 /* ── 테마 ─────────────────────────────────────────────────
-   기본 라이트/다크는 global.css 맨 위에 있다.
+   블로그와 /jj가 같이 쓴다. 기본 라이트/다크는 각각 src/styles/theme.css와 src/jj/styles/global.css에 있다.
    <html data-theme="…" data-mode="light|dark"> 로 적용된다.
    data-mode 블록은 그림자 같은 공통값, 테마 블록은 색만 정한다.
    테마 블록은 테마 선택 메뉴의 미리보기 견본(span[data-theme])에도 그대로 쓰인다. */

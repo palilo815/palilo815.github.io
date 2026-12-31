@@ -1,0 +1,19 @@
+---
+// <head>에 넣는다. 화면이 그려지기 전에 테마를 정해서 깜빡임을 막는다. (theme-picker.ts의 applyTheme과 같은 규칙)
+import { THEMES, THEME_KEY } from "./themes";
+
+const modes = Object.fromEntries(THEMES.map(t => [t.id, t.mode]));
+---
+
+<script is:inline define:vars={{ modes, THEME_KEY }}>
+  var v = localStorage.getItem(THEME_KEY);
+  var id = modes[v]
+    ? v
+    : matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  var root = document.documentElement;
+  root.dataset.theme = id;
+  root.dataset.mode = modes[id];
+  root.classList.toggle("dark", modes[id] === "dark");
+</script>
